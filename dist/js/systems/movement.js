@@ -20,6 +20,8 @@ export function movePlayer(world, input, dt) {
   player.y = clamp(player.y + y * player.speed * dt, 20, CONFIG.worldSize - 20);
   player.invincible = Math.max(0, player.invincible - dt);
   player.dash = Math.max(0, player.dash - dt);
+  player.shieldCooldown = Math.max(0, player.shieldCooldown - dt);
+  if (player.shield > 0 && player.shieldCooldown === 0) player.shieldReady = true;
   world.camera.x += (player.x - world.camera.x) * Math.min(1, dt * 8);
   world.camera.y += (player.y - world.camera.y) * Math.min(1, dt * 8);
 }
@@ -32,8 +34,10 @@ export function moveEnemies(world, dt) {
     const dx = world.player.x - enemy.x,
       dy = world.player.y - enemy.y;
     const length = Math.hypot(dx, dy) || 1;
-    enemy.x += (dx / length) * enemy.speed * dt;
-    enemy.y += (dy / length) * enemy.speed * dt;
+    enemy.slowTime = Math.max(0, (enemy.slowTime ?? 0) - dt);
+    const speed = enemy.speed * (enemy.slowTime > 0 ? enemy.slowFactor : 1);
+    enemy.x += (dx / length) * speed * dt;
+    enemy.y += (dy / length) * speed * dt;
     enemy.hit = Math.max(0, enemy.hit - dt);
   }
 }

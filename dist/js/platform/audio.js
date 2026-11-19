@@ -9,6 +9,11 @@ const SOUNDS = {
   nova: [650, 0.15, 'triangle', 0.025],
   explosion: [130, 0.12, 'triangle', 0.025],
   plasma: [350, 0.08, 'triangle', 0.02],
+  bladeHit: [720, 0.035, 'triangle', 0.012],
+  whip: [320, 0.1, 'triangle', 0.02],
+  tesla: [180, 0.16, 'sine', 0.025],
+  healed: [900, 0.18, 'sine', 0.025],
+  shieldBreak: [240, 0.1, 'triangle', 0.03],
 };
 
 export class AudioService {

@@ -6,12 +6,15 @@ import { spawnEnemies } from '../systems/spawning.js';
 import { fireWeapon, updateBullets, resolveEnemies } from '../systems/combat.js';
 import { collectEnergy } from '../systems/progression.js';
 import { updatePowers } from '../systems/powers.js';
+import { updateWeapons } from '../systems/weapons.js';
+import { WEAPONS } from '../content/weapons.js';
 
-function createWorld(phase) {
+function createWorld(phase, weaponId = 'blaster') {
   const center = CONFIG.worldSize / 2;
   return {
     phase,
-    player: { ...CONFIG.player, x: center, y: center },
+    player: { ...CONFIG.player, blaster: 0, [WEAPONS[weaponId].stat]: 1, x: center, y: center },
+    initialWeapon: weaponId,
     camera: { x: center, y: center },
     direction: { x: 0, y: -1 },
     elapsed: 0,
@@ -27,6 +30,9 @@ function createWorld(phase) {
     dashId: 0,
     dashActive: false,
     pendingExplosions: [],
+    orbitPhase: 0,
+    orbiters: [],
+    weaponTimers: { whip: 0, tesla: 0 },
   };
 }
 
@@ -48,11 +54,13 @@ export class GameSession {
     return this.events.splice(0);
   }
 
-  start() {
-    this.world = createWorld(PHASE.PLAYING);
+  start(weaponId = 'blaster') {
+    if (!Object.hasOwn(WEAPONS, weaponId)) return false;
+    this.world = createWorld(PHASE.PLAYING, weaponId);
     this.events = [];
     this.grid.clear();
     this.emit({ type: 'started' });
+    return true;
   }
 
   pause() {
@@ -133,6 +141,7 @@ export class GameSession {
     spawnEnemies(world, viewport, dt, this.random);
     moveEnemies(world, dt);
     fireWeapon(world, dt, this.emit);
+    updateWeapons(world, dt, this.emit);
     updatePowers(world, dt, this.emit);
     updateBullets(world, this.grid, dt, this.emit);
     resolveEnemies(world, this.emit);

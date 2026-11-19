@@ -20,11 +20,13 @@ dist/
     content/
       enemies.js             Catálogo e criação de inimigos
       upgrades.js            Catálogo e seleção de melhorias
+      weapons.js             Armas iniciais e atributos dos níveis
     systems/
       movement.js            Movimento do jogador e inimigos
       spawning.js            Aparição da horda
       combat.js              Mira, tiros, colisões, dano e mortes
       powers.js              Supernova, plasma e fila de explosões
+      weapons.js             Lâminas, chicote e Pulso Tesla
       progression.js         Coleta de energia
     platform/
       input.js               Teclado e toque convertidos em um vetor
@@ -35,6 +37,7 @@ dist/
       effects.js             Partículas e tremor de câmera
       sprite-atlas.js        Imagens de formas e brilhos calculadas uma vez
       quality.js             Qualidade gráfica adaptada à cadência de quadros
+      weapon-renderer.js     Lâminas, escudo e arcos do chicote
     ui/
       game-view.js           Telas, HUD e escolhas
       format.js              Formatação de tempo e pontos
@@ -66,7 +69,7 @@ flowchart LR
 
 `GameSession` e os sistemas não acessam `window`, `document`, Canvas ou armazenamento. Recebem o tempo decorrido, o vetor de movimento e o tamanho da tela. A fonte de aleatoriedade é injetada no construtor para permitir simulações reproduzíveis.
 
-O fluxo de cada passo é: mover jogador → gerar inimigos → mover inimigos → disparar → atualizar poderes → atualizar tiros e colisões → resolver dano/mortes → coletar energia → oferecer evolução. A ordem está explícita em `session.js`.
+O fluxo de cada passo é: mover jogador → gerar inimigos → mover inimigos → disparar → atualizar armas de contato/área → atualizar poderes → atualizar tiros e colisões → resolver dano/mortes → coletar energia → oferecer evolução. A ordem está explícita em `session.js`.
 
 Os sistemas emitem eventos como `shot`, `kill`, `damaged`, `energy` e `ended`. `GameApp` consome esses eventos para tocar sons, gerar partículas e salvar recordes. Desativar áudio ou mudar o visual não interfere nas regras nem nos números aleatórios usados pela horda.
 
@@ -85,6 +88,10 @@ O loop fornece ao renderizador a fração de tempo entre passos. As posições a
 **Nova melhoria:** adicione um objeto em `content/upgrades.js` com `id` único, `name`, `symbol`, `desc` e `apply(player)`. Use `available(player)` se houver limite. A seleção e a tela passam a considerar esse objeto automaticamente. Nomes exibidos podem mudar sem quebrar a identificação da melhoria.
 
 Os poderes especiais usam `kind: 'power'`, `stat`, `maxRank` e `describe(player)` para mostrar o próximo nível. A seleção garante ao menos um poder disponível entre as três cartas, sem repetir opções. A mecânica de um novo poder deve ser implementada em um sistema e coberta por testes; adicionar apenas o texto ao catálogo não cria um comportamento de combate.
+
+`content/weapons.js` define as quatro armas iniciais e funções de atributos. `GameSession.start(weaponId)` valida o identificador e equipa apenas a arma escolhida no nível 1. A tela inicial passa essa opção à aplicação, e reiniciar mantém a mesma escolha. Armas adicionais são cartas de `kind: 'weapon'`; melhorias de suporte usam `kind: 'passive'`, pré-requisitos e o mesmo limite de três níveis. Disparador, lâminas, chicote e Tesla podem coexistir.
+
+As lâminas são até três objetos persistentes com posições anteriores e atuais. Cada inimigo tem um intervalo mínimo entre cortes. O chicote consulta um cone à frente, orientado para o alvo próximo; Tesla consulta um círculo e aplica empurrão. Essas armas não criam projéteis e emitem apenas um evento visual por ataque ou passo com acerto. O chicote tem no máximo 16 arcos visuais simultâneos. Alcance e Overdrive alteram atributos compartilhados; congelamento mantém o atributo de velocidade base e aplica um fator temporário. Vampirismo é resolvido com as mortes; o escudo é consumido nas colisões e recarregado pelo relógio da partida. Nenhum desses relógios avança durante pausa ou escolha de melhoria.
 
 `spawnBullet` é a fábrica comum do tiro primário e da Supernova, com o mesmo orçamento global de 128 tiros. A perfuração guarda até três referências a inimigos já atravessados, evitando dano repetido dentro do mesmo alvo, e processa no máximo quatro contatos por passo. O plasma identifica cada arrancada por um contador e só atinge cada inimigo uma vez por arrancada.
 

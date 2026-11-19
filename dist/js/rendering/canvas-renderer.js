@@ -3,6 +3,7 @@ import { randomBetween } from '../core/math.js';
 import { ENEMIES } from '../content/enemies.js';
 import { RenderQuality } from './quality.js';
 import { SpriteAtlas, drawSprite } from './sprite-atlas.js';
+import { drawWeapons, drawWeaponEffects } from './weapon-renderer.js';
 
 const WORLD = CONFIG.worldSize;
 const random = (min, max) => randomBetween(Math.random, min, max);
@@ -136,7 +137,7 @@ function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
     // Só o halo fica no cache. Corpo, contorno e núcleo são vetores nítidos.
     drawSprite(ctx, atlas.enemy(e.type, e.hit > 0, true), x, y, angle);
     const visual = ENEMIES[e.type].visual;
-    const color = e.hit > 0 ? '#fff' : visual.color;
+    const color = e.hit > 0 ? '#fff' : e.slowTime > 0 ? '#90f4ff' : visual.color;
     ctx.fillStyle = visual.fill;
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
@@ -170,6 +171,7 @@ function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
     ctx.fillStyle = '#f0ffff';
     ctx.fillRect(x - 1, y - 1, 2, 2);
   }
+  drawWeapons(ctx, world, playerX, playerY, alpha);
   ctx.lineWidth = 3;
   for (const [kind, color] of [
     ['primary', '#b6ff49'],
@@ -219,6 +221,7 @@ function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
+  drawWeaponEffects(ctx, effects);
   for (const p of particles) {
     if (!visible(p)) continue;
     ctx.globalAlpha = Math.min(1, p.life * 3);

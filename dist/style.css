@@ -17,7 +17,7 @@ body {
   background: var(--bg);
   color: #f4f6ff;
   font-family: 'Space Grotesk', sans-serif;
-  touch-action: none;
+  touch-action: manipulation;
 }
 button,
 a {
@@ -41,6 +41,14 @@ canvas,
   inset: 0;
   width: 100%;
   height: 100%;
+}
+canvas,
+#controls {
+  touch-action: none;
+}
+.home,
+.modal {
+  touch-action: pan-y;
 }
 body.playing .vignette {
   display: none;
@@ -118,8 +126,70 @@ header {
 .home {
   padding: 120px 8% 65px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  overflow-y: auto;
   pointer-events: none;
+}
+.home h1 {
+  font-size: clamp(68px, 6.7vw, 102px);
+}
+.weapon-selection {
+  margin: 0 0 20px;
+  max-width: 520px;
+}
+.weapon-heading {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #a9bbce;
+  margin-bottom: 10px;
+}
+.weapon-options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.weapon-option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  color: #a5b8cb;
+  background: #101c2b;
+  border: 1px solid #304254;
+  border-radius: 7px;
+  padding: 10px 7px;
+  font-size: 11px;
+}
+.weapon-option[aria-checked='true'] {
+  border-color: var(--mint);
+  color: var(--mint);
+  background: #182b22;
+}
+.weapon-symbol {
+  font-size: 22px;
+}
+.intro .weapon-description {
+  margin: 9px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  min-height: 36px;
+  color: #91acc0;
+}
+.upgrade[data-kind='weapon'] {
+  border-color: #ad8856;
+  background: linear-gradient(140deg, #332c23, #101624);
+}
+.upgrade[data-kind='weapon'] .symbol,
+.power-chip[data-kind='weapon'] {
+  color: #ffcf82;
+}
+.upgrade[data-kind='passive'] {
+  border-color: #685a8a;
+}
+.power-chip[data-kind='passive'] {
+  color: #cfb8ff;
 }
 .intro {
   pointer-events: auto;

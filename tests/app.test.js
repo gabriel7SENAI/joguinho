@@ -141,6 +141,9 @@ test('integração: menu, toque, dash, pausa, melhorias, resultado, reinício e 
   el('choices').children[0].fire('click');
   assert.equal(app.session.world.phase, PHASE.PLAYING);
   const player = app.session.world.player;
+  // Este trecho testa a derrota por colisão, independentemente da carta sorteada.
+  for (const stat of ['shield', 'orbit', 'whip', 'tesla', 'plasma', 'nova']) player[stat] = 0;
+  player.shieldReady = false;
   player.invincible = 0;
   player.hp = 1;
   app.session.world.kills = 2;
@@ -224,7 +227,26 @@ test('escolher carta especial exibe nível, descrição e poder equipado no HUD'
   assert(card.children[2].textContent.length > 0);
   card.fire('click');
   assert.equal(app.session.world.phase, PHASE.PLAYING);
-  assert.equal(b.elements.get('power-bar').children.length, 1);
+  assert.equal(b.elements.get('power-bar').children.length, 2);
   assert(b.elements.get('power-bar').children[0].attributes['aria-label'].includes('nível 1'));
+  app.dispose();
+});
+
+test('escolha inicial e reinício usam a arma selecionada, sem disparador escondido', () => {
+  const b = browser(),
+    app = new GameApp(b);
+  assert.equal(b.elements.get('weapon-options').children.length, 4);
+  const option = b.elements
+    .get('weapon-options')
+    .children.find((button) => button.attributes['data-weapon'] === 'whip');
+  option.fire('click');
+  assert.equal(app.selectedWeapon, 'whip');
+  b.elements.get('start').fire('click');
+  assert.equal(app.session.world.player.whip, 1);
+  assert.equal(app.session.world.player.blaster, 0);
+  app.session.world.player.whip = 3;
+  b.elements.get('restart').fire('click');
+  assert.equal(app.session.world.player.whip, 1);
+  assert.equal(app.session.world.initialWeapon, 'whip');
   app.dispose();
 });

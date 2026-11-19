@@ -2,7 +2,18 @@
 
 Arena de sobrevivência para celular e PC, feita com JavaScript modular, HTML, CSS e Canvas. Sobreviva por cinco minutos, colete energia e escolha melhorias.
 
-Além das seis melhorias básicas, há quatro poderes com três níveis cada:
+Escolha uma das quatro armas antes de entrar na arena:
+
+- **Disparador:** mira e tiros automáticos no inimigo mais próximo.
+- **Lâminas orbitais:** lâminas giram ao seu redor e causam dano por contato.
+- **Chicote de plasma:** golpes em arco atingem grupos à frente.
+- **Pulso Tesla:** ondas elétricas acertam e empurram inimigos ao redor.
+
+As três alternativas começam **sem disparador**. Durante a partida, as cartas permitem adicionar armas ao arsenal e evoluir cada uma até o nível 3. Uma partida pode combinar as quatro.
+
+Há ainda cinco melhorias com três níveis cada: **Alcance colossal**, **Overdrive**, **Bobina criogênica**, **Vampirismo** e **Escudo regenerativo**. As três primeiras melhoram as armas de contato e o Pulso Tesla; vampirismo cura por eliminações, e o escudo bloqueia um golpe antes de recarregar. Melhorias exclusivas do disparador só aparecem quando ele está equipado.
+
+Além das melhorias básicas, existem quatro poderes com três níveis cada:
 
 - **Agulhas de neon:** tiros atravessam inimigos e podem atingir outros atrás deles.
 - **Supernova:** rajadas automáticas em 360°, que também recebem perfuração.
@@ -10,6 +21,8 @@ Além das seis melhorias básicas, há quatro poderes com três níveis cada:
 - **Rastro de plasma:** a arrancada causa dano e recarrega mais rápido.
 
 Enquanto houver algum poder especial disponível, pelo menos uma das três cartas de evolução oferece um deles. Os poderes equipados aparecem no HUD, e as cartas mostram o próximo nível e seu efeito.
+
+Quem começa com o disparador também recebe uma arma alternativa entre as opções de evolução enquanto ainda não tiver uma.
 
 Cristais de energia aparecem após eliminar inimigos. Ficam no chão por pelo menos 0,3 segundo antes de o ímã agir, têm contorno claro e continuam visíveis na qualidade gráfica baixa. Cristais maiores valem mais experiência.
 
@@ -46,6 +59,8 @@ npm.cmd test
 Para simular cinco minutos e medir o custo de CPU das regras, execute `node scripts/benchmark.mjs`. Use `node scripts/benchmark.mjs --stress` para carga artificial com 200 inimigos, 700 cristais e efeitos no limite. Essas medições não representam FPS nem desempenho gráfico no celular.
 
 Acrescente `--powers` para simular com os quatro poderes no nível máximo. Explosões são limitadas a oito detonações por passo e 32 anéis visuais, compartilhando os limites existentes de tiros e partículas.
+
+Use `--starter=orbit`, `--starter=whip` ou `--starter=tesla` para testar outra arma inicial. `--arsenal` equipa as quatro armas, poderes e passivas no nível máximo; pode combinar com `--stress` para testar o limite de carga. Há no máximo três lâminas persistentes e 16 efeitos de chicote.
 
 `node check-game.cjs` continua disponível para compatibilidade com o workflow anterior. A suíte inclui testes de regras, integração com navegador simulado e servidor HTTP local. Testes em navegador real e em celular ainda são necessários para conferir aparência e sensação dos controles.
 

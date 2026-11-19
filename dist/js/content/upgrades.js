@@ -1,16 +1,17 @@
 import { CONFIG } from '../core/config.js';
+import { WEAPONS } from './weapons.js';
 
-function power(id, stat, name, symbol, describe) {
+function power(id, stat, name, symbol, describe, kind = 'power', requires = () => true) {
   return {
     id,
     stat,
     name,
     symbol,
-    kind: 'power',
+    kind,
     maxRank: CONFIG.powers.maxRank,
     desc: describe(1),
     describe: (player) => describe(player[stat] + 1),
-    available: (player) => player[stat] < CONFIG.powers.maxRank,
+    available: (player) => player[stat] < CONFIG.powers.maxRank && requires(player),
     apply: (player) => {
       player[stat] = Math.min(CONFIG.powers.maxRank, player[stat] + 1);
     },
@@ -18,7 +19,73 @@ function power(id, stat, name, symbol, describe) {
 }
 
 // IDs são estáveis: regras e seleção não dependem do texto exibido.
+const hasMelee = (player) => player.orbit > 0 || player.whip > 0 || player.tesla > 0;
+
 export const UPGRADES = [
+  ...Object.values(WEAPONS).map((weapon) =>
+    power(
+      `weapon-${weapon.id}`,
+      weapon.stat,
+      weapon.name,
+      weapon.symbol,
+      weapon.describe,
+      'weapon',
+    ),
+  ),
+  power(
+    'reach',
+    'reach',
+    'Alcance colossal',
+    '↔',
+    (rank) => `Aumente em ${rank * 20}% a área das lâminas, do chicote e do Pulso Tesla.`,
+    'passive',
+    hasMelee,
+  ),
+  power(
+    'overdrive',
+    'overdrive',
+    'Overdrive',
+    '»',
+    (rank) =>
+      `Armas de contato e Pulso Tesla atacam com ${rank * 15}% menos intervalo. Lâminas giram mais rápido.`,
+    'passive',
+    hasMelee,
+  ),
+  power(
+    'frost',
+    'frost',
+    'Bobina criogênica',
+    '❄',
+    (rank) =>
+      `Lâminas, chicote e Pulso Tesla deixam inimigos ${25 + rank * 10}% mais lentos por ${(1 + rank * 0.25).toFixed(2)}s.`,
+    'passive',
+    hasMelee,
+  ),
+  power(
+    'leech',
+    'leech',
+    'Vampirismo',
+    '♥',
+    (rank) =>
+      `Recupere 1 de vida a cada ${30 - rank * 5} inimigos eliminados. Funciona com qualquer arma.`,
+    'passive',
+  ),
+  {
+    ...power(
+      'shield',
+      'shield',
+      'Escudo regenerativo',
+      '⬡',
+      (rank) =>
+        `Bloqueie um ataque e recarregue o escudo em ${15 - rank * 3}s. Carrega imediatamente ao evoluir.`,
+      'passive',
+    ),
+    apply: (player) => {
+      player.shield = Math.min(CONFIG.powers.maxRank, player.shield + 1);
+      player.shieldReady = true;
+      player.shieldCooldown = 0;
+    },
+  },
   power(
     'piercing',
     'pierce',
@@ -26,6 +93,8 @@ export const UPGRADES = [
     '➤',
     (rank) =>
       `Todos os tiros atravessam ${rank} ${rank === 1 ? 'inimigo extra' : 'inimigos extras'}. Combina com outros disparos!`,
+    'power',
+    (player) => player.blaster > 0 || player.nova > 0,
   ),
   power(
     'nova',
@@ -56,6 +125,7 @@ export const UPGRADES = [
     name: 'Gatilho elétrico',
     symbol: 'ϟ',
     desc: 'Dispare 18% mais rápido.',
+    available: (p) => p.blaster > 0 && p.rate > 0.09,
     apply: (p) => {
       p.rate = Math.max(0.09, p.rate * 0.82);
     },
@@ -65,7 +135,7 @@ export const UPGRADES = [
     name: 'Disparo duplo',
     symbol: '↟',
     desc: 'Mais um projétil em cada ataque.',
-    available: (p) => p.projectiles < 6,
+    available: (p) => p.blaster > 0 && p.projectiles < 6,
     apply: (p) => {
       p.projectiles++;
     },
@@ -74,7 +144,7 @@ export const UPGRADES = [
     id: 'damage',
     name: 'Núcleo instável',
     symbol: '✳',
-    desc: 'Cada projétil causa +1 de dano.',
+    desc: 'Aumente o dano base de todas as suas armas em +1.',
     apply: (p) => {
       p.damage++;
     },
@@ -121,6 +191,16 @@ export function chooseUpgrades(player, rng) {
   if (!choices.some((item) => item.kind === 'power')) {
     const special = available.slice(3).find((item) => item.kind === 'power');
     if (special) choices[choices.length - 1] = special;
+  }
+  if (
+    !hasMelee(player) &&
+    !choices.some((item) => item.kind === 'weapon' && item.stat !== 'blaster')
+  ) {
+    const weapon = available.find((item) => item.kind === 'weapon' && item.stat !== 'blaster');
+    if (weapon) {
+      const slot = choices.findIndex((item) => item.kind !== 'power');
+      choices[slot < 0 ? 0 : slot] = weapon;
+    }
   }
   return choices.map((item) => item.id);
 }

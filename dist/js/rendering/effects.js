@@ -12,6 +12,7 @@ export class Effects {
   reset() {
     this.particles = [];
     this.rings = [];
+    this.arcs = [];
     this.shake = 0;
   }
 
@@ -48,6 +49,15 @@ export class Effects {
       this.burst(x, y, '#ffb15d', 8);
     }
     if (type === 'plasma') this.burst(x, y, '#b17bff', 6);
+    if (type === 'whip' && this.arcs.length < CONFIG.graphics.maxWeaponEffects) {
+      this.arcs.push({ ...event, life: 0.18, max: 0.18 });
+    }
+    if (type === 'tesla') this.addRing(x, y, '#80c6ff', 0.35, event.radius);
+    if (type === 'shieldBreak') this.addRing(x, y, '#88eaff', 0.3, 54);
+    if (type === 'healed') {
+      this.addRing(x, y, '#b6ff49', 0.4, 40);
+      this.burst(x, y, '#b6ff49', 8);
+    }
   }
 
   addRing(x, y, color, life, radius) {
@@ -78,6 +88,12 @@ export class Effects {
     alive = 0;
     for (const ring of this.rings) if (ring.life > 0) this.rings[alive++] = ring;
     this.rings.length = alive;
+    alive = 0;
+    for (const arc of this.arcs) {
+      arc.life -= dt;
+      if (arc.life > 0) this.arcs[alive++] = arc;
+    }
+    this.arcs.length = alive;
     this.shake = Math.max(0, this.shake - dt * 45);
   }
 }

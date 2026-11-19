@@ -201,3 +201,38 @@ test('coleta em massa limita vozes de áudio e libera nós ao terminar', () => {
   assert.equal(audio.activeVoices.size, 0);
   audio.dispose();
 });
+
+test('novas armas têm desenho próprio e o escudo aparece sem alterar a simulação', () => {
+  const fixture = canvasFixture(),
+    renderer = new CanvasRenderer(fixture.canvas);
+  renderer.resize(390, 844, 1);
+  const game = new GameSession();
+  game.start('orbit');
+  game.world.player.whip = 1;
+  game.world.player.tesla = 1;
+  game.world.player.shield = 1;
+  game.world.player.shieldReady = true;
+  game.world.spawnClock = 1000;
+  game.update(CONFIG.step);
+  const effects = new Effects();
+  for (const event of game.drainEvents()) effects.handle(event);
+  const snapshot = structuredClone(game.world);
+  renderer.render(game.world, effects, 1000);
+  assert(
+    fixture.calls.some(({ key, args }) => key === 'arc' && args[2] === 23),
+    'escudo',
+  );
+  assert(
+    fixture.calls.some(({ key, args }) => key === 'lineTo' && args[0] === 3 && args[1] === 15),
+    'lâmina',
+  );
+  assert(
+    fixture.calls.some(({ key, args }) => key === 'arc' && args[2] === effects.arcs[0].radius),
+    'chicote',
+  );
+  assert(
+    effects.rings.some((ring) => ring.color === '#80c6ff'),
+    'pulso elétrico',
+  );
+  assert.deepEqual(game.world, snapshot);
+});

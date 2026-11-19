@@ -4,6 +4,7 @@ import { GameSession } from '../dist/js/core/session.js';
 import { CONFIG, PHASE } from '../dist/js/core/config.js';
 import { Effects } from '../dist/js/rendering/effects.js';
 import { createEnemy } from '../dist/js/content/enemies.js';
+import { WEAPONS } from '../dist/js/content/weapons.js';
 
 let seed = 12345;
 const random = () => {
@@ -11,19 +12,47 @@ const random = () => {
   return seed / 4294967296;
 };
 const game = new GameSession({ random });
-game.start();
+const starter =
+  process.argv.find((arg) => arg.startsWith('--starter='))?.split('=')[1] ?? 'blaster';
+if (!Object.hasOwn(WEAPONS, starter)) throw new Error('Arma inicial inválida.');
+game.start(starter);
 game.world.player.invincible = Infinity;
 game.world.player.projectiles = 6;
 game.world.player.rate = 0.09;
 game.world.player.damage = 3;
 const effects = new Effects(() => 0.5),
   times = [],
-  peaks = { enemies: 0, bullets: 0, gems: 0, particles: 0, rings: 0, pendingExplosions: 0 };
+  peaks = {
+    enemies: 0,
+    bullets: 0,
+    gems: 0,
+    particles: 0,
+    rings: 0,
+    pendingExplosions: 0,
+    orbiters: 0,
+    arcs: 0,
+  };
 const stress = process.argv.includes('--stress');
-const powers = process.argv.includes('--powers');
+const arsenal = process.argv.includes('--arsenal');
+const powers = process.argv.includes('--powers') || arsenal;
 if (powers) {
   for (const stat of ['pierce', 'nova', 'volatile', 'plasma'])
     game.world.player[stat] = CONFIG.powers.maxRank;
+}
+if (arsenal) {
+  for (const stat of [
+    'blaster',
+    'orbit',
+    'whip',
+    'tesla',
+    'reach',
+    'overdrive',
+    'frost',
+    'leech',
+    'shield',
+  ])
+    game.world.player[stat] = 3;
+  game.world.player.shieldReady = true;
 }
 if (stress) {
   game.world.player.damage = 0;
@@ -58,10 +87,11 @@ while (game.world.phase !== PHASE.ENDED && steps < CONFIG.duration * 60 + 10) {
   while (game.world.phase === PHASE.UPGRADE) game.selectUpgrade(game.world.choices[0]);
   times.push(performance.now() - start);
   steps++;
-  for (const key of ['enemies', 'bullets', 'gems', 'pendingExplosions'])
+  for (const key of ['enemies', 'bullets', 'gems', 'pendingExplosions', 'orbiters'])
     peaks[key] = Math.max(peaks[key], game.world[key].length);
   peaks.particles = Math.max(peaks.particles, effects.particles.length);
   peaks.rings = Math.max(peaks.rings, effects.rings.length);
+  peaks.arcs = Math.max(peaks.arcs, effects.arcs.length);
 }
 times.sort((a, b) => a - b);
 if (
@@ -71,7 +101,9 @@ if (
   peaks.gems > CONFIG.maxGems ||
   peaks.particles > CONFIG.graphics.maxParticles ||
   peaks.rings > CONFIG.graphics.maxRings ||
-  peaks.pendingExplosions > CONFIG.maxEnemies
+  peaks.pendingExplosions > CONFIG.maxEnemies ||
+  peaks.orbiters > 3 ||
+  peaks.arcs > CONFIG.graphics.maxWeaponEffects
 )
   throw new Error('Simulação violou duração ou orçamento.');
 console.log(
@@ -80,6 +112,8 @@ console.log(
       simulatedSeconds: game.world.elapsed,
       scenario: stress ? 'Carga artificial nos limites' : 'Partida com arma evoluída',
       allPowersMaxed: powers,
+      starterWeapon: starter,
+      fullArsenal: arsenal,
       steps,
       kills: game.world.kills,
       peaks,

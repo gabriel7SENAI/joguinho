@@ -16,6 +16,12 @@ export class GameApp {
     this.document = document;
     this.session = new GameSession();
     this.view = new GameView(document);
+    this.selectedWeapon = 'blaster';
+    this.selectWeapon = (id) => {
+      this.selectedWeapon = id;
+      this.view.renderWeaponSelection(id, this.selectWeapon);
+    };
+    this.view.renderWeaponSelection(this.selectedWeapon, this.selectWeapon);
     this.renderer = new CanvasRenderer(this.view.$('game'));
     this.effects = new Effects();
     this.audio = new AudioService(() => new (window.AudioContext || window.webkitAudioContext)());
@@ -44,8 +50,8 @@ export class GameApp {
       },
     });
     this.view.bind({
-      start: () => this.command('start'),
-      restart: () => this.command('start'),
+      start: () => this.command('start', this.selectedWeapon),
+      restart: () => this.command('start', this.selectedWeapon),
       pause: () => this.command('pause'),
       resume: () => this.command('resume'),
       back: () => this.command('home'),

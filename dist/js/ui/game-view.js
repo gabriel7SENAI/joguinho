@@ -1,5 +1,6 @@
 import { CONFIG, PHASE } from '../core/config.js';
 import { UPGRADES } from '../content/upgrades.js';
+import { WEAPONS } from '../content/weapons.js';
 import { formatTime, formatScore } from './format.js';
 
 export class GameView {
@@ -7,6 +8,7 @@ export class GameView {
     this.document = document;
     this.elements = new Map();
     this.disposers = [];
+    this.weaponDisposers = [];
     this.modalKey = null;
     this.toastTimer = null;
     this.values = new Map();
@@ -26,6 +28,31 @@ export class GameView {
       this.$(id).addEventListener('click', action);
       this.disposers.push(() => this.$(id).removeEventListener('click', action));
     }
+  }
+
+  renderWeaponSelection(selected, onSelect) {
+    for (const remove of this.weaponDisposers) remove();
+    this.weaponDisposers = [];
+    this.$('weapon-options').replaceChildren();
+    for (const weapon of Object.values(WEAPONS)) {
+      const button = this.document.createElement('button');
+      button.className = 'weapon-option';
+      button.setAttribute('role', 'radio');
+      button.setAttribute('aria-checked', String(selected === weapon.id));
+      button.setAttribute('data-weapon', weapon.id);
+      button.setAttribute('title', weapon.description);
+      const icon = this.document.createElement('span'),
+        label = this.document.createElement('span');
+      icon.className = 'weapon-symbol';
+      icon.textContent = weapon.symbol;
+      label.textContent = weapon.name;
+      button.append(icon, label);
+      const listener = () => onSelect(weapon.id);
+      button.addEventListener('click', listener);
+      this.weaponDisposers.push(() => button.removeEventListener('click', listener));
+      this.$('weapon-options').append(button);
+    }
+    this.writeText('weapon-description', WEAPONS[selected].description);
   }
 
   writeText(id, value) {
@@ -76,13 +103,14 @@ export class GameView {
           const item = UPGRADES.find((upgrade) => upgrade.id === id);
           const button = this.document.createElement('button');
           button.className = 'upgrade';
+          button.setAttribute('data-kind', item.kind ?? 'basic');
           if (item.kind === 'power') button.setAttribute('data-power', 'true');
           for (const [tag, className, text] of [
             ['span', 'symbol', item.symbol],
             [
               'strong',
               '',
-              item.kind === 'power'
+              item.maxRank
                 ? `${item.name} · ${world.player[item.stat] + 1}/${item.maxRank}`
                 : item.name,
             ],
@@ -105,7 +133,7 @@ export class GameView {
 
   renderHud(world, score) {
     const player = world.player;
-    const powers = UPGRADES.filter((item) => item.kind === 'power' && player[item.stat] > 0);
+    const powers = UPGRADES.filter((item) => item.maxRank && player[item.stat] > 0);
     const powerKey = powers.map((item) => `${item.id}:${player[item.stat]}`).join(',');
     if (this.powerKey !== powerKey) {
       this.powerKey = powerKey;
@@ -113,6 +141,7 @@ export class GameView {
       for (const item of powers) {
         const chip = this.document.createElement('span');
         chip.className = 'power-chip';
+        chip.setAttribute('data-kind', item.kind);
         chip.textContent = `${item.symbol} ${player[item.stat]}`;
         chip.setAttribute('title', `${item.name} — nível ${player[item.stat]}`);
         chip.setAttribute('aria-label', `${item.name}, nível ${player[item.stat]}`);
@@ -186,5 +215,6 @@ export class GameView {
   dispose() {
     clearTimeout(this.toastTimer);
     for (const remove of this.disposers) remove();
+    for (const remove of this.weaponDisposers) remove();
   }
 }
