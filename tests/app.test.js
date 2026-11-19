@@ -250,3 +250,46 @@ test('escolha inicial e reinício usam a arma selecionada, sem disparador escond
   assert.equal(app.session.world.initialWeapon, 'whip');
   app.dispose();
 });
+
+test('sair pela pausa ou evolução limpa a partida, preserva recorde e permite começar de novo', () => {
+  for (const menu of ['pause', 'upgrade']) {
+    const b = browser();
+    b.saved.set('neon-rush-best', '900');
+    const app = new GameApp(b);
+    app.selectWeapon('whip');
+    b.elements.get('start').fire('click');
+    const world = app.session.world;
+    world.elapsed = 42;
+    world.kills = 100;
+    world.enemies.push(createEnemy('normal', 1200, 1100));
+    app.session.grid.insert(world.enemies[0]);
+    app.effects.handle({ type: 'explosion', x: 100, y: 100, radius: 80 });
+    app.view.toast('INVASÃO!');
+    if (menu === 'pause') b.elements.get('pause').fire('click');
+    else {
+      world.player.xp = world.player.needed;
+      app.session.offerUpgrade();
+      app.sync(0, true);
+    }
+    assert.equal(b.elements.get('exit').hidden, false);
+    b.elements.get('exit').fire('click');
+    assert.equal(app.session.world.phase, PHASE.HOME);
+    assert.equal(b.elements.get('home').hidden, false);
+    assert.equal(b.elements.get('modal').hidden, true);
+    assert.equal(b.elements.get('controls').hidden, true);
+    assert.equal(b.elements.get('hud').hidden, true);
+    assert.equal(app.session.world.elapsed, 0);
+    assert.equal(app.session.world.enemies.length, 0);
+    assert.equal(app.session.grid.cells.size, 0);
+    assert.equal(app.effects.rings.length, 0);
+    assert.equal(b.elements.get('toast').style.opacity, 0);
+    assert.equal(app.best, 900);
+    assert.equal(b.saved.get('neon-rush-best'), '900');
+    assert.deepEqual(app.input.read(), { x: 0, y: 0 });
+    b.elements.get('start').fire('click');
+    assert.equal(app.session.world.phase, PHASE.PLAYING);
+    assert.equal(app.session.world.player.whip, 1);
+    assert.equal(app.session.world.elapsed, 0);
+    app.dispose();
+  }
+});

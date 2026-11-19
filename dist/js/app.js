@@ -55,6 +55,7 @@ export class GameApp {
       pause: () => this.command('pause'),
       resume: () => this.command('resume'),
       back: () => this.command('home'),
+      exit: () => this.command('home'),
       sound: () => this.view.renderAudio(this.audio.toggle()),
       share: () => this.share(),
     });
@@ -85,6 +86,10 @@ export class GameApp {
 
   command(method, ...args) {
     this.session[method](...args);
+    if (method === 'home') {
+      this.effects.reset();
+      this.view.clearToast();
+    }
     if (['start', 'resume', 'home', 'selectUpgrade'].includes(method)) this.loop.resetClock();
     this.sync(0, true);
   }

@@ -68,7 +68,7 @@ export class GameView {
     this.$('modal-copy').textContent = copy;
     this.$('choices').replaceChildren();
     this.$('results').replaceChildren();
-    for (const id of ['resume', 'restart', 'share', 'back']) this.$(id).hidden = true;
+    for (const id of ['resume', 'restart', 'share', 'exit', 'back']) this.$(id).hidden = true;
   }
 
   render(session, best, newRecord, selectUpgrade) {
@@ -98,9 +98,10 @@ export class GameView {
         this.openModal(
           'RESPIRE UM POUCO',
           'ARENA EM PAUSA',
-          'A horda pode esperar. Sua partida está guardada aqui.',
+          'Continue quando quiser. Sair encerra esta tentativa e volta ao início.',
         );
         this.$('resume').hidden = false;
+        this.$('exit').hidden = false;
       }
       if (phase === PHASE.UPGRADE) {
         this.openModal(
@@ -134,6 +135,7 @@ export class GameView {
           button.addEventListener('click', () => selectUpgrade(id));
           this.$('choices').append(button);
         }
+        this.$('exit').hidden = false;
       }
       if (phase === PHASE.ENDED) this.renderResults(world.result, newRecord);
     }
@@ -212,8 +214,14 @@ export class GameView {
     this.$('sound').setAttribute('aria-label', muted ? 'Ativar som' : 'Desativar som');
   }
 
-  toast(message) {
+  clearToast() {
     clearTimeout(this.toastTimer);
+    this.toastTimer = null;
+    this.$('toast').style.opacity = 0;
+  }
+
+  toast(message) {
+    this.clearToast();
     this.$('toast').textContent = message;
     this.$('toast').style.opacity = 1;
     this.toastTimer = setTimeout(() => {
@@ -222,7 +230,7 @@ export class GameView {
   }
 
   dispose() {
-    clearTimeout(this.toastTimer);
+    this.clearToast();
     for (const remove of this.disposers) remove();
     for (const remove of this.weaponDisposers) remove();
   }

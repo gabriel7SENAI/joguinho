@@ -80,6 +80,7 @@ export class GameSession {
   home() {
     this.world = createWorld(PHASE.HOME);
     this.events = [];
+    this.grid.clear();
   }
 
   dash() {

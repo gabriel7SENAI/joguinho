@@ -49,6 +49,8 @@ Abra **http://localhost:5173**. No Windows, `JOGAR.bat` inicia o servidor e abre
 
 Os módulos precisam ser servidos por HTTP: abrir `dist/index.html` diretamente como arquivo não carrega esta versão. Isso não afeta o GitHub Pages, que já serve por HTTPS.
 
+Para encerrar uma tentativa, abra a pausa pelo botão **Ⅱ** (ou P/Esc no PC) e escolha **Sair da partida**. A opção também aparece durante a escolha de melhorias. Você volta à tela inicial com a arma selecionada e o recorde preservados; o progresso da tentativa é descartado.
+
 **PC:** WASD ou setas para mover; espaço para arrancada; P/Esc para pausar. **Celular:** controle virtual e botão de arrancada. Os ataques são automáticos. Trocar de aba pausa a partida. O recorde fica salvo no navegador do aparelho.
 
 ## Estrutura e evolução

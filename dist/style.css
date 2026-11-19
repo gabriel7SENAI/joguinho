@@ -578,6 +578,14 @@ h2 {
   font-size: 11px;
   margin-top: 12px;
 }
+.exit-button {
+  display: block;
+  margin: 16px auto 0;
+  min-height: 44px;
+  font-size: 14px;
+  color: #ffb0bd;
+  border-color: #784351;
+}
 .text-button {
   display: block;
   background: none;
