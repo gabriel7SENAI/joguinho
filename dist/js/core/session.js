@@ -1,0 +1,139 @@
+import { CONFIG, PHASE } from './config.js';
+import { SpatialGrid } from './spatial-grid.js';
+import { chooseUpgrades, UPGRADES } from '../content/upgrades.js';
+import { movePlayer, moveEnemies } from '../systems/movement.js';
+import { spawnEnemies } from '../systems/spawning.js';
+import { fireWeapon, updateBullets, resolveEnemies } from '../systems/combat.js';
+import { collectEnergy } from '../systems/progression.js';
+
+function createWorld(phase) {
+  const center = CONFIG.worldSize / 2;
+  return {
+    phase,
+    player: { ...CONFIG.player, x: center, y: center },
+    camera: { x: center, y: center },
+    direction: { x: 0, y: -1 },
+    elapsed: 0,
+    kills: 0,
+    enemies: [],
+    bullets: [],
+    gems: [],
+    spawnClock: 0.4,
+    shotClock: 0,
+    choices: [],
+    result: null,
+  };
+}
+
+// Núcleo independente de document, Canvas, áudio, relógio e armazenamento.
+export class GameSession {
+  constructor({ random = Math.random } = {}) {
+    this.random = random;
+    this.world = createWorld(PHASE.HOME);
+    this.events = [];
+    this.grid = new SpatialGrid(CONFIG.collisionCellSize);
+    this.emit = (event) => this.events.push(event);
+  }
+
+  get score() {
+    return Math.floor(this.world.kills * 100 + this.world.elapsed * 10);
+  }
+
+  drainEvents() {
+    return this.events.splice(0);
+  }
+
+  start() {
+    this.world = createWorld(PHASE.PLAYING);
+    this.events = [];
+    this.grid.clear();
+    this.emit({ type: 'started' });
+  }
+
+  pause() {
+    if (this.world.phase !== PHASE.PLAYING) return false;
+    this.world.phase = PHASE.PAUSED;
+    return true;
+  }
+
+  resume() {
+    if (this.world.phase !== PHASE.PAUSED) return false;
+    this.world.phase = PHASE.PLAYING;
+    return true;
+  }
+
+  home() {
+    this.world = createWorld(PHASE.HOME);
+    this.events = [];
+  }
+
+  dash() {
+    const player = this.world.player;
+    if (this.world.phase !== PHASE.PLAYING || player.dash > 0) return false;
+    player.dash = CONFIG.dash.cooldown;
+    player.dashTime = CONFIG.dash.duration;
+    player.invincible = Math.max(player.invincible, CONFIG.dash.invincible);
+    this.emit({ type: 'dash', x: player.x, y: player.y });
+    return true;
+  }
+
+  offerUpgrade() {
+    const world = this.world,
+      player = world.player;
+    if (world.phase !== PHASE.PLAYING || player.xp < player.needed) return;
+    player.xp -= player.needed;
+    player.needed = Math.ceil(player.needed * 1.35);
+    player.level++;
+    world.choices = chooseUpgrades(player, this.random);
+    world.phase = PHASE.UPGRADE;
+    this.emit({ type: 'level' });
+  }
+
+  selectUpgrade(id) {
+    const world = this.world;
+    if (world.phase !== PHASE.UPGRADE || !world.choices.includes(id)) return false;
+    const upgrade = UPGRADES.find((item) => item.id === id);
+    if (!upgrade || (upgrade.available && !upgrade.available(world.player))) return false;
+    upgrade.apply(world.player);
+    world.player.invincible = Math.max(world.player.invincible, 1);
+    world.choices = [];
+    world.phase = PHASE.PLAYING;
+    this.emit({ type: 'upgradeSelected' });
+    this.offerUpgrade();
+    return true;
+  }
+
+  finish(won) {
+    if (this.world.phase !== PHASE.PLAYING) return;
+    this.world.phase = PHASE.ENDED;
+    this.world.result = {
+      won,
+      score: this.score,
+      elapsed: this.world.elapsed,
+      kills: this.world.kills,
+    };
+    this.emit({ type: 'ended', result: this.world.result });
+  }
+
+  update(dt, input = { x: 0, y: 0 }, viewport = { width: 1280, height: 720 }) {
+    if (this.world.phase !== PHASE.PLAYING || !Number.isFinite(dt) || dt <= 0) return;
+    const world = this.world;
+    world.elapsed = Math.min(CONFIG.duration, world.elapsed + dt);
+    if (world.elapsed >= CONFIG.duration) {
+      this.finish(true);
+      return;
+    }
+    movePlayer(world, input, dt);
+    spawnEnemies(world, viewport, dt, this.random);
+    moveEnemies(world, dt);
+    fireWeapon(world, dt, this.emit);
+    updateBullets(world, this.grid, dt, this.emit);
+    resolveEnemies(world, this.emit);
+    if (world.player.hp <= 0) {
+      this.finish(false);
+      return;
+    }
+    collectEnergy(world, dt, this.emit);
+    this.offerUpgrade();
+  }
+}

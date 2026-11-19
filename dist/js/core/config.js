@@ -1,0 +1,50 @@
+export const PHASE = Object.freeze({
+  HOME: 'home',
+  PLAYING: 'playing',
+  PAUSED: 'paused',
+  UPGRADE: 'upgrade',
+  ENDED: 'ended',
+});
+
+// Valores de balanceamento ficam juntos, fora das telas e do renderizador.
+export const CONFIG = Object.freeze({
+  worldSize: 2200,
+  duration: 300,
+  maxEnemies: 200,
+  maxGems: 700,
+  maxBullets: 128,
+  spawning: Object.freeze({
+    initialCap: 40,
+    capRampSeconds: 210,
+    initialInterval: 0.85,
+    finalInterval: 0.16,
+    intervalRampSeconds: 270,
+  }),
+  graphics: Object.freeze({
+    maxPixels: 1600000,
+    maxParticles: 350,
+    glowEnemyLimit: 100,
+    cullMargin: 80,
+  }),
+  step: 1 / 60,
+  maxFrameTime: 0.1,
+  collisionCellSize: 96,
+  player: Object.freeze({
+    r: 14,
+    hp: 5,
+    maxHp: 5,
+    speed: 235,
+    damage: 1,
+    rate: 0.48,
+    projectiles: 1,
+    level: 1,
+    xp: 0,
+    needed: 6,
+    magnet: 95,
+    invincible: 1.5,
+    dash: 0,
+    dashTime: 0,
+  }),
+  dash: Object.freeze({ cooldown: 3, duration: 0.17, invincible: 0.28, multiplier: 4 }),
+  weapon: Object.freeze({ range: 650, speed: 620, lifetime: 1.15, spread: 0.13, radius: 5 }),
+});

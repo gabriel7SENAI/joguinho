@@ -1,0 +1,154 @@
+import { CONFIG, PHASE } from '../core/config.js';
+import { UPGRADES } from '../content/upgrades.js';
+import { formatTime, formatScore } from './format.js';
+
+export class GameView {
+  constructor(document) {
+    this.document = document;
+    this.elements = new Map();
+    this.disposers = [];
+    this.modalKey = null;
+    this.toastTimer = null;
+    this.$ = (id) => {
+      if (!this.elements.has(id)) {
+        const element = document.getElementById(id);
+        if (!element) throw new Error(`Elemento da interface ausente: ${id}`);
+        this.elements.set(id, element);
+      }
+      return this.elements.get(id);
+    };
+    this.$('goal').textContent = `SOBREVIVA ATÉ ${formatTime(CONFIG.duration)}`;
+  }
+
+  bind(actions) {
+    for (const [id, action] of Object.entries(actions)) {
+      this.$(id).addEventListener('click', action);
+      this.disposers.push(() => this.$(id).removeEventListener('click', action));
+    }
+  }
+
+  openModal(tag, title, copy) {
+    this.$('modal-tag').textContent = tag;
+    this.$('modal-title').textContent = title;
+    this.$('modal-copy').textContent = copy;
+    this.$('choices').replaceChildren();
+    this.$('results').replaceChildren();
+    for (const id of ['resume', 'restart', 'share', 'back']) this.$(id).hidden = true;
+  }
+
+  render(session, best, newRecord, selectUpgrade) {
+    const world = session.world,
+      phase = world.phase;
+    const home = phase === PHASE.HOME;
+    this.$('home').hidden = !home;
+    this.$('hud').hidden = home;
+    this.$('controls').hidden = home;
+    this.$('modal').hidden = ![PHASE.PAUSED, PHASE.UPGRADE, PHASE.ENDED].includes(phase);
+    this.document.body.classList.toggle('playing', !home);
+    this.$('status').textContent = home ? 'ARENA 01' : 'SISTEMA ATIVO';
+    this.$('home-best').textContent = formatScore(best);
+    const key = `${phase}:${world.player.level}`;
+    if (key !== this.modalKey) {
+      this.modalKey = key;
+      if (phase === PHASE.PAUSED) {
+        this.openModal(
+          'RESPIRE UM POUCO',
+          'ARENA EM PAUSA',
+          'A horda pode esperar. Sua partida está guardada aqui.',
+        );
+        this.$('resume').hidden = false;
+      }
+      if (phase === PHASE.UPGRADE) {
+        this.openModal(
+          `NÍVEL ${world.player.level} DESBLOQUEADO`,
+          'ESCOLHA SUA EVOLUÇÃO',
+          'Uma melhoria. Uma nova chance de ir mais longe.',
+        );
+        for (const id of world.choices) {
+          const item = UPGRADES.find((upgrade) => upgrade.id === id);
+          const button = this.document.createElement('button');
+          button.className = 'upgrade';
+          for (const [tag, className, text] of [
+            ['span', 'symbol', item.symbol],
+            ['strong', '', item.name],
+            ['small', '', item.desc],
+            ['span', 'select', 'SELECIONAR'],
+          ]) {
+            const child = this.document.createElement(tag);
+            child.className = className;
+            child.textContent = text;
+            button.append(child);
+          }
+          button.addEventListener('click', () => selectUpgrade(id));
+          this.$('choices').append(button);
+        }
+      }
+      if (phase === PHASE.ENDED) this.renderResults(world.result, newRecord);
+    }
+    if (!home) this.renderHud(world, session.score);
+  }
+
+  renderHud(world, score) {
+    const player = world.player;
+    this.$('timer').textContent = formatTime(world.elapsed);
+    this.$('score').textContent = formatScore(score);
+    this.$('level').textContent = player.level;
+    this.$('xp').style.width = Math.min(100, (player.xp / player.needed) * 100) + '%';
+    const healthKey = `${player.hp}:${player.maxHp}`;
+    if (this.healthKey !== healthKey) {
+      this.healthKey = healthKey;
+      this.$('hearts').replaceChildren();
+      for (let i = 0; i < player.maxHp; i++) {
+        const heart = this.document.createElement('i');
+        if (i >= player.hp) heart.className = 'empty';
+        this.$('hearts').append(heart);
+      }
+    }
+    this.$('dash').disabled = player.dash > 0;
+    this.$('dash').querySelector('small').textContent =
+      player.dash > 0 ? `${Math.ceil(player.dash)}s` : 'ARRANCADA';
+  }
+
+  renderResults(result, record) {
+    this.openModal(
+      result.won ? 'MISSÃO CONCLUÍDA' : record ? 'NOVO RECORDE PESSOAL' : 'FIM DE PARTIDA',
+      result.won ? 'VOCÊ É UMA LENDA.' : 'MAIS UMA TENTATIVA?',
+      result.won
+        ? `${formatTime(result.elapsed)} de sobrevivência. Você dominou o Distrito Elétrico.`
+        : 'Cada tentativa te deixa mais perto. A arena te espera.',
+    );
+    for (const [value, label] of [
+      [result.score, 'PONTOS'],
+      [formatTime(result.elapsed), 'TEMPO'],
+      [result.kills, 'ELIMINAÇÕES'],
+    ]) {
+      const item = this.document.createElement('div'),
+        strong = this.document.createElement('strong'),
+        small = this.document.createElement('small');
+      strong.textContent = value;
+      small.textContent = label;
+      item.append(strong, small);
+      this.$('results').append(item);
+    }
+    for (const id of ['restart', 'share', 'back']) this.$(id).hidden = false;
+  }
+
+  renderAudio(muted) {
+    this.$('sound').querySelector('span').textContent = muted ? 'OFF' : 'ON';
+    this.$('sound').setAttribute('aria-label', muted ? 'Ativar som' : 'Desativar som');
+  }
+
+  toast(message) {
+    clearTimeout(this.toastTimer);
+    this.$('toast').textContent = message;
+    this.$('toast').style.opacity = 1;
+    this.toastTimer = setTimeout(() => {
+      this.$('toast').style.opacity = 0;
+    }, 2200);
+  }
+
+  dispose() {
+    clearTimeout(this.toastTimer);
+    for (const remove of this.disposers) remove();
+  }
+}

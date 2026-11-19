@@ -1,0 +1,66 @@
+import { randomBetween } from '../core/math.js';
+import { ENEMIES } from '../content/enemies.js';
+import { CONFIG } from '../core/config.js';
+
+// Efeitos visuais não participam de dano, colisão nem aleatoriedade da partida.
+export class Effects {
+  constructor(random = Math.random) {
+    this.random = random;
+    this.reset();
+  }
+  reset() {
+    this.particles = [];
+    this.rings = [];
+    this.shake = 0;
+  }
+
+  burst(x, y, color, count = 12) {
+    // Respeita o orçamento antes de alocar partículas, mesmo em muitas mortes juntas.
+    count = Math.min(count, CONFIG.graphics.maxParticles - this.particles.length);
+    for (let i = 0; i < count; i++) {
+      const angle = this.random() * Math.PI * 2;
+      const speed = randomBetween(this.random, 35, 190);
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: randomBetween(this.random, 0.2, 0.55),
+        color,
+      });
+    }
+  }
+
+  handle(event) {
+    const { x, y, type } = event;
+    if (type === 'started') this.reset();
+    if (type === 'hit') this.burst(x, y, '#b6ff49', 3);
+    if (type === 'kill') this.burst(x, y, ENEMIES[event.enemyType].visual.color);
+    if (type === 'damaged') {
+      this.shake = 12;
+      this.burst(x, y, '#ffffff', 18);
+    }
+    if (type === 'dash') this.rings.push({ x, y, r: 15, life: 0.35, max: 0.35, color: '#b6ff49' });
+  }
+
+  update(dt, player) {
+    if (player.dashTime > 0) this.burst(player.x, player.y, '#b6ff49', 2);
+    for (const p of this.particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+    }
+    let alive = 0;
+    for (const particle of this.particles)
+      if (particle.life > 0) this.particles[alive++] = particle;
+    this.particles.length = alive;
+    for (const ring of this.rings) {
+      ring.r += dt * 220;
+      ring.life -= dt;
+    }
+    alive = 0;
+    for (const ring of this.rings) if (ring.life > 0) this.rings[alive++] = ring;
+    this.rings.length = alive;
+    this.shake = Math.max(0, this.shake - dt * 45);
+  }
+}
