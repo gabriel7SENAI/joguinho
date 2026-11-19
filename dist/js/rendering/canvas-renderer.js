@@ -155,17 +155,31 @@ function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
     ctx.fillStyle = color;
     ctx.fillRect(x - 3, y - 3, 6, 6);
   }
-  ctx.strokeStyle = '#b6ff49';
   ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (const b of bullets) {
-    if (!visible(b)) continue;
-    const x = renderX(b, alpha),
-      y = renderY(b, alpha);
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - b.vx * 0.018, y - b.vy * 0.018);
+  for (const [kind, color] of [
+    ['primary', '#b6ff49'],
+    ['piercing', '#ffb15d'],
+    ['radial', '#4eeaff'],
+  ]) {
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    for (const b of bullets) {
+      if ((b.kind ?? 'primary') !== kind || !visible(b)) continue;
+      const x = renderX(b, alpha),
+        y = renderY(b, alpha);
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - b.vx * 0.018, y - b.vy * 0.018);
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
+  if (player.plasma > 0 && world.dashActive) {
+    ctx.strokeStyle = '#b17bff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(playerX - world.direction.x * 40, playerY - world.direction.y * 40);
+    ctx.lineTo(playerX, playerY);
+    ctx.stroke();
+  }
   if (!(player.invincible > 0 && Math.floor(t / 80) % 2)) {
     drawSprite(ctx, atlas.player(true), playerX, playerY, t * 0.001);
     ctx.fillStyle = '#b6ff49';

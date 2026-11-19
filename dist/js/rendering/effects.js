@@ -41,7 +41,18 @@ export class Effects {
       this.shake = 12;
       this.burst(x, y, '#ffffff', 18);
     }
-    if (type === 'dash') this.rings.push({ x, y, r: 15, life: 0.35, max: 0.35, color: '#b6ff49' });
+    if (type === 'dash') this.addRing(x, y, '#b6ff49', 0.35, 92);
+    if (type === 'nova') this.addRing(x, y, '#4eeaff', 0.3, 68);
+    if (type === 'explosion') {
+      this.addRing(x, y, '#ffb15d', 0.3, event.radius);
+      this.burst(x, y, '#ffb15d', 8);
+    }
+    if (type === 'plasma') this.burst(x, y, '#b17bff', 6);
+  }
+
+  addRing(x, y, color, life, radius) {
+    if (this.rings.length >= CONFIG.graphics.maxRings) return;
+    this.rings.push({ x, y, color, r: 12, life, max: life, speed: (radius - 12) / life });
   }
 
   setQuality(level) {
@@ -61,7 +72,7 @@ export class Effects {
       if (particle.life > 0) this.particles[alive++] = particle;
     this.particles.length = alive;
     for (const ring of this.rings) {
-      ring.r += dt * 220;
+      ring.r += dt * ring.speed;
       ring.life -= dt;
     }
     alive = 0;

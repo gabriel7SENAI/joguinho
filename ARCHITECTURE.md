@@ -24,6 +24,7 @@ dist/
       movement.js            Movimento do jogador e inimigos
       spawning.js            Aparição da horda
       combat.js              Mira, tiros, colisões, dano e mortes
+      powers.js              Supernova, plasma e fila de explosões
       progression.js         Coleta de energia
     platform/
       input.js               Teclado e toque convertidos em um vetor
@@ -65,7 +66,7 @@ flowchart LR
 
 `GameSession` e os sistemas não acessam `window`, `document`, Canvas ou armazenamento. Recebem o tempo decorrido, o vetor de movimento e o tamanho da tela. A fonte de aleatoriedade é injetada no construtor para permitir simulações reproduzíveis.
 
-O fluxo de cada passo é: mover jogador → gerar inimigos → mover inimigos → disparar → atualizar tiros e colisões → resolver dano/mortes → coletar energia → oferecer evolução. A ordem está explícita em `session.js`.
+O fluxo de cada passo é: mover jogador → gerar inimigos → mover inimigos → disparar → atualizar poderes → atualizar tiros e colisões → resolver dano/mortes → coletar energia → oferecer evolução. A ordem está explícita em `session.js`.
 
 Os sistemas emitem eventos como `shot`, `kill`, `damaged`, `energy` e `ended`. `GameApp` consome esses eventos para tocar sons, gerar partículas e salvar recordes. Desativar áudio ou mudar o visual não interfere nas regras nem nos números aleatórios usados pela horda.
 
@@ -82,6 +83,12 @@ O loop fornece ao renderizador a fração de tempo entre passos. As posições a
 **Novo inimigo com perseguição:** adicione uma definição em `content/enemies.js`, antes do inimigo normal. Defina `minElapsed`, `threshold`, `radius`, `health`, `healthInterval`, `speed`, `experience` e `visual`. `threshold` é o limite cumulativo de probabilidade, entre 0 e 1; a primeira definição elegível vence. O renderizador usa cor, preenchimento, número de lados e rotação do catálogo. Para comportamentos diferentes de perseguição, acrescente uma estratégia ao sistema de movimento e testes desse comportamento.
 
 **Nova melhoria:** adicione um objeto em `content/upgrades.js` com `id` único, `name`, `symbol`, `desc` e `apply(player)`. Use `available(player)` se houver limite. A seleção e a tela passam a considerar esse objeto automaticamente. Nomes exibidos podem mudar sem quebrar a identificação da melhoria.
+
+Os poderes especiais usam `kind: 'power'`, `stat`, `maxRank` e `describe(player)` para mostrar o próximo nível. A seleção garante ao menos um poder disponível entre as três cartas, sem repetir opções. A mecânica de um novo poder deve ser implementada em um sistema e coberta por testes; adicionar apenas o texto ao catálogo não cria um comportamento de combate.
+
+`spawnBullet` é a fábrica comum do tiro primário e da Supernova, com o mesmo orçamento global de 128 tiros. A perfuração guarda até três referências a inimigos já atravessados, evitando dano repetido dentro do mesmo alvo, e processa no máximo quatro contatos por passo. O plasma identifica cada arrancada por um contador e só atinge cada inimigo uma vez por arrancada.
+
+Mortes com Reação em cadeia alimentam uma fila de até 200 explosões. `powers.js` processa no máximo oito por passo; novas mortes entram na resolução seguinte, sem recursão. A apresentação limita os anéis a 32 e usa o mesmo orçamento de partículas e áudio do restante do jogo. A qualidade gráfica nunca desliga o dano dos poderes.
 
 **Novo efeito:** trate o evento em `rendering/effects.js` ou `platform/audio.js`. Para um novo acontecimento de jogo, emita um evento no sistema responsável. Não coloque lógica de dano dentro do renderizador.
 

@@ -2,6 +2,15 @@
 
 Arena de sobrevivência para celular e PC, feita com JavaScript modular, HTML, CSS e Canvas. Sobreviva por cinco minutos, colete energia e escolha melhorias.
 
+Além das seis melhorias básicas, há quatro poderes com três níveis cada:
+
+- **Agulhas de neon:** tiros atravessam inimigos e podem atingir outros atrás deles.
+- **Supernova:** rajadas automáticas em 360°, que também recebem perfuração.
+- **Reação em cadeia:** inimigos eliminados explodem e podem detonar outros.
+- **Rastro de plasma:** a arrancada causa dano e recarrega mais rápido.
+
+Enquanto houver algum poder especial disponível, pelo menos uma das três cartas de evolução oferece um deles. Os poderes equipados aparecem no HUD, e as cartas mostram o próximo nível e seu efeito.
+
 A horda cresce gradualmente até 200 inimigos simultâneos. Tiros, cristais, partículas e a resolução do Canvas têm limites; objetos fora da tela continuam na simulação, mas não são desenhados. Halos e cristais usam imagens em cache; o personagem e os inimigos mantêm corpos e contornos vetoriais. O movimento é interpolado entre os passos da simulação, e a qualidade gráfica reduz resolução e partículas quando a taxa de quadros fica baixa por um período contínuo, preservando a nitidez mínima e o brilho dos atores. O texto da interface mantém sua resolução normal.
 
 ## Jogar e desenvolver
@@ -33,6 +42,8 @@ npm.cmd test
 ```
 
 Para simular cinco minutos e medir o custo de CPU das regras, execute `node scripts/benchmark.mjs`. Use `node scripts/benchmark.mjs --stress` para carga artificial com 200 inimigos, 700 cristais e efeitos no limite. Essas medições não representam FPS nem desempenho gráfico no celular.
+
+Acrescente `--powers` para simular com os quatro poderes no nível máximo. Explosões são limitadas a oito detonações por passo e 32 anéis visuais, compartilhando os limites existentes de tiros e partículas.
 
 `node check-game.cjs` continua disponível para compatibilidade com o workflow anterior. A suíte inclui testes de regras, integração com navegador simulado e servidor HTTP local. Testes em navegador real e em celular ainda são necessários para conferir aparência e sensação dos controles.
 

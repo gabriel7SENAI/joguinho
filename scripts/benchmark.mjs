@@ -18,8 +18,13 @@ game.world.player.rate = 0.09;
 game.world.player.damage = 3;
 const effects = new Effects(() => 0.5),
   times = [],
-  peaks = { enemies: 0, bullets: 0, gems: 0, particles: 0 };
+  peaks = { enemies: 0, bullets: 0, gems: 0, particles: 0, rings: 0, pendingExplosions: 0 };
 const stress = process.argv.includes('--stress');
+const powers = process.argv.includes('--powers');
+if (powers) {
+  for (const stat of ['pierce', 'nova', 'volatile', 'plasma'])
+    game.world.player[stat] = CONFIG.powers.maxRank;
+}
 if (stress) {
   game.world.player.damage = 0;
   // Carga artificial persistente: não é uma configuração acessível na partida.
@@ -41,6 +46,7 @@ const begin = performance.now();
 while (game.world.phase !== PHASE.ENDED && steps < CONFIG.duration * 60 + 10) {
   const elapsed = game.world.elapsed,
     start = performance.now();
+  if (powers && !stress && game.world.player.dash <= 0) game.dash();
   game.update(
     CONFIG.step,
     stress ? { x: 0, y: 0 } : { x: Math.cos(elapsed * 0.4), y: Math.sin(elapsed * 0.4) },
@@ -52,9 +58,10 @@ while (game.world.phase !== PHASE.ENDED && steps < CONFIG.duration * 60 + 10) {
   while (game.world.phase === PHASE.UPGRADE) game.selectUpgrade(game.world.choices[0]);
   times.push(performance.now() - start);
   steps++;
-  for (const key of ['enemies', 'bullets', 'gems'])
+  for (const key of ['enemies', 'bullets', 'gems', 'pendingExplosions'])
     peaks[key] = Math.max(peaks[key], game.world[key].length);
   peaks.particles = Math.max(peaks.particles, effects.particles.length);
+  peaks.rings = Math.max(peaks.rings, effects.rings.length);
 }
 times.sort((a, b) => a - b);
 if (
@@ -62,7 +69,9 @@ if (
   peaks.enemies > CONFIG.maxEnemies ||
   peaks.bullets > CONFIG.maxBullets ||
   peaks.gems > CONFIG.maxGems ||
-  peaks.particles > CONFIG.graphics.maxParticles
+  peaks.particles > CONFIG.graphics.maxParticles ||
+  peaks.rings > CONFIG.graphics.maxRings ||
+  peaks.pendingExplosions > CONFIG.maxEnemies
 )
   throw new Error('Simulação violou duração ou orçamento.');
 console.log(
@@ -70,6 +79,7 @@ console.log(
     {
       simulatedSeconds: game.world.elapsed,
       scenario: stress ? 'Carga artificial nos limites' : 'Partida com arma evoluída',
+      allPowersMaxed: powers,
       steps,
       kills: game.world.kills,
       peaks,

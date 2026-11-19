@@ -76,10 +76,17 @@ export class GameView {
           const item = UPGRADES.find((upgrade) => upgrade.id === id);
           const button = this.document.createElement('button');
           button.className = 'upgrade';
+          if (item.kind === 'power') button.setAttribute('data-power', 'true');
           for (const [tag, className, text] of [
             ['span', 'symbol', item.symbol],
-            ['strong', '', item.name],
-            ['small', '', item.desc],
+            [
+              'strong',
+              '',
+              item.kind === 'power'
+                ? `${item.name} · ${world.player[item.stat] + 1}/${item.maxRank}`
+                : item.name,
+            ],
+            ['small', '', item.describe?.(world.player) ?? item.desc],
             ['span', 'select', 'SELECIONAR'],
           ]) {
             const child = this.document.createElement(tag);
@@ -98,6 +105,20 @@ export class GameView {
 
   renderHud(world, score) {
     const player = world.player;
+    const powers = UPGRADES.filter((item) => item.kind === 'power' && player[item.stat] > 0);
+    const powerKey = powers.map((item) => `${item.id}:${player[item.stat]}`).join(',');
+    if (this.powerKey !== powerKey) {
+      this.powerKey = powerKey;
+      this.$('power-bar').replaceChildren();
+      for (const item of powers) {
+        const chip = this.document.createElement('span');
+        chip.className = 'power-chip';
+        chip.textContent = `${item.symbol} ${player[item.stat]}`;
+        chip.setAttribute('title', `${item.name} — nível ${player[item.stat]}`);
+        chip.setAttribute('aria-label', `${item.name}, nível ${player[item.stat]}`);
+        this.$('power-bar').append(chip);
+      }
+    }
     this.writeText('timer', formatTime(world.elapsed));
     this.writeText('score', formatScore(score));
     this.writeText('level', player.level);

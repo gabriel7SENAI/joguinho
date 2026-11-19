@@ -5,6 +5,7 @@ import { movePlayer, moveEnemies } from '../systems/movement.js';
 import { spawnEnemies } from '../systems/spawning.js';
 import { fireWeapon, updateBullets, resolveEnemies } from '../systems/combat.js';
 import { collectEnergy } from '../systems/progression.js';
+import { updatePowers } from '../systems/powers.js';
 
 function createWorld(phase) {
   const center = CONFIG.worldSize / 2;
@@ -22,6 +23,10 @@ function createWorld(phase) {
     shotClock: 0,
     choices: [],
     result: null,
+    radialClock: 0,
+    dashId: 0,
+    dashActive: false,
+    pendingExplosions: [],
   };
 }
 
@@ -70,7 +75,8 @@ export class GameSession {
   dash() {
     const player = this.world.player;
     if (this.world.phase !== PHASE.PLAYING || player.dash > 0) return false;
-    player.dash = CONFIG.dash.cooldown;
+    player.dash = CONFIG.dash.cooldown * 0.85 ** player.plasma;
+    this.world.dashId++;
     player.dashTime = CONFIG.dash.duration;
     player.invincible = Math.max(player.invincible, CONFIG.dash.invincible);
     this.emit({ type: 'dash', x: player.x, y: player.y });
@@ -127,6 +133,7 @@ export class GameSession {
     spawnEnemies(world, viewport, dt, this.random);
     moveEnemies(world, dt);
     fireWeapon(world, dt, this.emit);
+    updatePowers(world, dt, this.emit);
     updateBullets(world, this.grid, dt, this.emit);
     resolveEnemies(world, this.emit);
     if (world.player.hp <= 0) {

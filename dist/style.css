@@ -290,6 +290,28 @@ footer {
   height: 100%;
   background: var(--cyan);
 }
+.power-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 180px;
+  margin-top: 10px;
+}
+.power-chip {
+  color: var(--cyan);
+  background: #102433;
+  border: 1px solid #28526a;
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-size: 12px;
+}
+.upgrade[data-power='true'] {
+  border-color: #467d87;
+  background: linear-gradient(140deg, #18343a, #101624);
+}
+.upgrade[data-power='true'] .symbol {
+  color: var(--cyan);
+}
 .hud-center {
   text-align: center;
 }

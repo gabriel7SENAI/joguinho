@@ -5,6 +5,7 @@ import { GameApp } from '../dist/js/app.js';
 import { PHASE, CONFIG } from '../dist/js/core/config.js';
 import { createEnemy } from '../dist/js/content/enemies.js';
 import { RecordStore } from '../dist/js/platform/storage.js';
+import { UPGRADES } from '../dist/js/content/upgrades.js';
 
 class Element extends EventTarget {
   constructor() {
@@ -203,5 +204,27 @@ test('armazenamento bloqueado ou corrompido não impede jogar', () => {
   const app = new GameApp(b);
   app.command('start');
   assert.equal(app.session.world.phase, PHASE.PLAYING);
+  app.dispose();
+});
+
+test('escolher carta especial exibe nível, descrição e poder equipado no HUD', () => {
+  const b = browser(),
+    app = new GameApp(b);
+  app.command('start');
+  app.session.world.player.xp = app.session.world.player.needed;
+  app.session.offerUpgrade();
+  app.sync(0, true);
+  const index = app.session.world.choices.findIndex(
+    (id) => UPGRADES.find((item) => item.id === id).kind === 'power',
+  );
+  assert(index >= 0);
+  const card = b.elements.get('choices').children[index];
+  assert.equal(card.attributes['data-power'], 'true');
+  assert(card.children[1].textContent.includes('1/3'));
+  assert(card.children[2].textContent.length > 0);
+  card.fire('click');
+  assert.equal(app.session.world.phase, PHASE.PLAYING);
+  assert.equal(b.elements.get('power-bar').children.length, 1);
+  assert(b.elements.get('power-bar').children[0].attributes['aria-label'].includes('nível 1'));
   app.dispose();
 });

@@ -6,6 +6,9 @@ const SOUNDS = {
   dash: [180, 0.15, 'sawtooth'],
   level: [1000, 0.2],
   upgradeSelected: [850, 0.15],
+  nova: [650, 0.15, 'triangle', 0.025],
+  explosion: [130, 0.12, 'triangle', 0.025],
+  plasma: [350, 0.08, 'triangle', 0.02],
 };
 
 export class AudioService {

@@ -10,7 +10,8 @@ export function movePlayer(world, input, dt) {
   let { x, y } = normalize(input.x || 0, input.y || 0);
   const length = Math.hypot(x, y);
   if (length > 0.08) world.direction = { x: x / length, y: y / length };
-  if (player.dashTime > 0) {
+  world.dashActive = player.dashTime > 0;
+  if (world.dashActive) {
     x = world.direction.x * CONFIG.dash.multiplier;
     y = world.direction.y * CONFIG.dash.multiplier;
     player.dashTime = Math.max(0, player.dashTime - dt);
