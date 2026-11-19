@@ -308,13 +308,30 @@ footer {
 }
 #hud {
   position: fixed;
-  top: 90px;
+  top: 112px;
   left: 4%;
   right: 4%;
   display: flex;
   justify-content: space-between;
   z-index: 3;
   pointer-events: none;
+}
+.mission-progress {
+  position: fixed;
+  top: 78px;
+  left: 4%;
+  right: 4%;
+  text-align: center;
+  font-size: 12px;
+  line-height: 18px;
+  color: #c4e8eb;
+}
+.intro .mission-brief {
+  margin: -8px 0 20px;
+  max-width: 480px;
+  color: #b6ff49;
+  font-size: 14px;
+  line-height: 1.5;
 }
 .tiny {
   display: block;
@@ -597,6 +614,7 @@ h2 {
 }
 #results {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 30px;
   margin: 25px 0;
@@ -682,7 +700,11 @@ body.playing .brand-icon {
     margin-top: 18px;
   }
   #hud {
-    top: 75px;
+    top: 97px;
+  }
+  .mission-progress {
+    top: 62px;
+    font-size: 11px;
   }
   .hud-center strong {
     font-size: 25px;
@@ -761,7 +783,10 @@ body.playing .brand-icon {
     bottom: 14px;
   }
   #hud {
-    top: 64px;
+    top: 82px;
+  }
+  .mission-progress {
+    top: 52px;
   }
   #joystick {
     width: 100px;

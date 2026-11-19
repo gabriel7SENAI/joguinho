@@ -8,6 +8,8 @@ import { collectEnergy } from '../systems/progression.js';
 import { updatePowers } from '../systems/powers.js';
 import { updateWeapons } from '../systems/weapons.js';
 import { WEAPONS } from '../content/weapons.js';
+import { missionComplete } from './mission.js';
+import { updateHazards } from '../systems/hazards.js';
 
 function createWorld(phase, weaponId = 'blaster') {
   const center = CONFIG.worldSize / 2;
@@ -19,6 +21,7 @@ function createWorld(phase, weaponId = 'blaster') {
     direction: { x: 0, y: -1 },
     elapsed: 0,
     kills: 0,
+    eliteKills: 0,
     enemies: [],
     bullets: [],
     gems: [],
@@ -35,6 +38,10 @@ function createWorld(phase, weaponId = 'blaster') {
     weaponTimers: { whip: 0, tesla: 0 },
     nextEliteAt: CONFIG.difficulty.eliteStart,
     invasion: false,
+    hazards: [],
+    idleAnchor: { x: center, y: center },
+    idleTime: 0,
+    idleStrikeClock: 0,
   };
 }
 
@@ -120,7 +127,7 @@ export class GameSession {
     return true;
   }
 
-  finish(won) {
+  finish(won, reason = won ? 'completed' : 'defeated') {
     if (this.world.phase !== PHASE.PLAYING) return;
     this.world.phase = PHASE.ENDED;
     this.world.result = {
@@ -128,6 +135,8 @@ export class GameSession {
       score: this.score,
       elapsed: this.world.elapsed,
       kills: this.world.kills,
+      eliteKills: this.world.eliteKills,
+      reason,
     };
     this.emit({ type: 'ended', result: this.world.result });
   }
@@ -136,11 +145,8 @@ export class GameSession {
     if (this.world.phase !== PHASE.PLAYING || !Number.isFinite(dt) || dt <= 0) return;
     const world = this.world;
     world.elapsed = Math.min(CONFIG.duration, world.elapsed + dt);
-    if (world.elapsed >= CONFIG.duration) {
-      this.finish(true);
-      return;
-    }
-    const invasion = isInvasion(world.elapsed);
+    const timeUp = world.elapsed >= CONFIG.duration;
+    const invasion = !timeUp && isInvasion(world.elapsed);
     if (invasion && !world.invasion) this.emit({ type: 'invasion' });
     world.invasion = invasion;
     movePlayer(world, input, dt);
@@ -151,11 +157,17 @@ export class GameSession {
     updatePowers(world, dt, this.emit);
     updateBullets(world, this.grid, dt, this.emit);
     resolveEnemies(world, this.emit);
+    updateHazards(world, dt, this.emit);
     if (world.player.hp <= 0) {
       this.finish(false);
       return;
     }
     collectEnergy(world, dt, this.emit);
+    if (timeUp) {
+      const won = missionComplete(world);
+      this.finish(won, won ? 'completed' : 'objectives');
+      return;
+    }
     this.offerUpgrade();
   }
 }

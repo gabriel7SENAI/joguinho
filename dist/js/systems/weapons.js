@@ -77,8 +77,9 @@ function updateOrbit(world, dt, emit) {
       hitEnemy(world, enemy, stats.damage);
       enemy.orbitCooldown = stats.hitInterval;
       const length = Math.hypot(dx, dy) || 1;
-      enemy.x = clamp(enemy.x + (dx / length) * stats.knockback, 20, CONFIG.worldSize - 20);
-      enemy.y = clamp(enemy.y + (dy / length) * stats.knockback, 20, CONFIG.worldSize - 20);
+      const knockback = stats.knockback * (enemy.elite ? 0.3 : 1);
+      enemy.x = clamp(enemy.x + (dx / length) * knockback, 20, CONFIG.worldSize - 20);
+      enemy.y = clamp(enemy.y + (dy / length) * knockback, 20, CONFIG.worldSize - 20);
       if (impacts < 4) {
         emit({ type: 'bladeImpact', x: enemy.x, y: enemy.y, angle: blade.angle });
         impacts++;

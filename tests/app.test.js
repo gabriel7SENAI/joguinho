@@ -152,7 +152,7 @@ test('integração: menu, toque, dash, pausa, melhorias, resultado, reinício e 
   b.frame(2040);
   b.frame(2060);
   assert.equal(app.session.world.phase, PHASE.ENDED);
-  assert.equal(el('results').children.length, 3);
+  assert.equal(el('results').children.length, 4);
   assert(Number(b.saved.get('neon-rush-best')) > 0);
   el('restart').fire('click');
   assert.equal(app.session.world.phase, PHASE.PLAYING);
@@ -292,4 +292,20 @@ test('sair pela pausa ou evolução limpa a partida, preserva recorde e permite 
     assert.equal(app.session.world.elapsed, 0);
     app.dispose();
   }
+});
+
+test('objetivos aparecem antes e durante a partida; fugir até o fim mostra missão incompleta', () => {
+  const b = browser(),
+    app = new GameApp(b);
+  assert(b.elements.get('mission-brief').textContent.includes(String(CONFIG.mission.kills)));
+  app.command('start');
+  assert(b.elements.get('mission-progress').textContent.includes(`0/${CONFIG.mission.elites}`));
+  app.session.world.elapsed = CONFIG.duration - 0.001;
+  app.session.world.spawnClock = 1000;
+  app.session.update(CONFIG.step);
+  app.sync(0, true);
+  assert.equal(b.elements.get('modal-title').textContent, 'MISSÃO INCOMPLETA');
+  assert(b.elements.get('modal-copy').textContent.includes(`0/${CONFIG.mission.kills}`));
+  assert.equal(b.elements.get('results').children.length, 4);
+  app.dispose();
 });

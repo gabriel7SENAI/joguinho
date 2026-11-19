@@ -99,7 +99,9 @@ export class GameApp {
       this.effects.handle(event);
       this.audio.handle(event);
       if (event.type === 'eliteSpawned')
-        this.view.toast('Elite na arena! Os ataques dele causam mais dano.');
+        this.view.toast('Elite na arena! Saia das áreas vermelhas marcadas no chão.');
+      if (event.type === 'groundWarning' && event.source === 'arena')
+        this.view.toast('Mova-se! A arena marcou sua posição.');
       if (event.type === 'invasion') this.view.toast('INVASÃO! A horda está mais intensa.');
       if (event.type === 'started') this.newRecord = false;
       if (event.type === 'ended') {

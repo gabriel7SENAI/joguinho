@@ -17,6 +17,8 @@ test('partida dura cinco minutos e não termina na antiga marca de três', () =>
   game.update(1 / 60);
   assert.equal(game.world.phase, PHASE.PLAYING);
   game.world.elapsed = 299.99;
+  game.world.kills = CONFIG.mission.kills;
+  game.world.eliteKills = CONFIG.mission.elites;
   game.update(1 / 60);
   assert.equal(game.world.result.won, true);
   assert.equal(game.world.elapsed, 300);

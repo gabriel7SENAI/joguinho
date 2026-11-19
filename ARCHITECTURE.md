@@ -14,6 +14,7 @@ dist/
     core/
       config.js              Balanceamento e estados da partida
       session.js             Partida, comandos e ordem dos sistemas
+      mission.js             Condições de vitória
       loop.js                Relógio com passos fixos de 1/60 s
       spatial-grid.js        Busca espacial para colisões
       math.js                Cálculos compartilhados
@@ -27,6 +28,8 @@ dist/
       combat.js              Mira, tiros, colisões, dano e mortes
       powers.js              Supernova, plasma e fila de explosões
       weapons.js             Lâminas, chicote e Pulso Tesla
+      hazards.js             Marcações de área e pressão contra imobilidade
+      player-damage.js       Dano ao jogador, escudo e invulnerabilidade
       progression.js         Coleta de energia
     platform/
       input.js               Teclado e toque convertidos em um vetor
@@ -38,6 +41,7 @@ dist/
       sprite-atlas.js        Imagens de formas e brilhos calculadas uma vez
       quality.js             Qualidade gráfica adaptada à cadência de quadros
       weapon-renderer.js     Lâminas, escudo e arcos do chicote
+      hazard-renderer.js     Avisos de perigo e indicadores de elites
     ui/
       game-view.js           Telas, HUD e escolhas
       format.js              Formatação de tempo e pontos
@@ -69,7 +73,9 @@ flowchart LR
 
 `GameSession` e os sistemas não acessam `window`, `document`, Canvas ou armazenamento. Recebem o tempo decorrido, o vetor de movimento e o tamanho da tela. A fonte de aleatoriedade é injetada no construtor para permitir simulações reproduzíveis.
 
-O fluxo de cada passo é: mover jogador → gerar inimigos → mover inimigos → disparar → atualizar armas de contato/área → atualizar poderes → atualizar tiros e colisões → resolver dano/mortes → coletar energia → oferecer evolução. A ordem está explícita em `session.js`.
+O fluxo de cada passo é: mover jogador → gerar inimigos → mover inimigos → disparar → atualizar armas de contato/área → atualizar poderes → atualizar tiros e colisões → resolver dano/mortes → atualizar perigos → verificar derrota → coletar energia → verificar objetivos no fim do tempo ou oferecer evolução. A ordem está explícita em `session.js`.
+
+`core/mission.js` exige o tempo completo, 200 eliminações e três elites derrotados. O contador `eliteKills` é atualizado na mesma resolução de mortes que `kills`. No fim do tempo, metas incompletas produzem derrota com motivo `objectives`, exibida como missão incompleta. Completar metas antes do relógio terminar não encerra a partida. Dano fatal no último passo é resolvido antes de declarar vitória.
 
 Os sistemas emitem eventos como `shot`, `kill`, `damaged`, `energy` e `ended`. `GameApp` consome esses eventos para tocar sons, gerar partículas e salvar recordes. Desativar áudio ou mudar o visual não interfere nas regras nem nos números aleatórios usados pela horda.
 
@@ -103,7 +109,11 @@ Mortes com Reação em cadeia alimentam uma fila de até 200 explosões. `powers
 
 **Novo efeito:** trate o evento em `rendering/effects.js` ou `platform/audio.js`. Para um novo acontecimento de jogo, emita um evento no sistema responsável. Não coloque lógica de dano dentro do renderizador.
 
-**Novo modo de jogo:** hoje existe apenas sobrevivência por cinco minutos. Para outro objetivo, extraia a condição de término e o balanceamento para uma definição de modo recebida por `GameSession`; mantenha os sistemas que forem comuns. Essa extensão ainda não está implementada.
+**Novo modo de jogo:** hoje existe uma missão de cinco minutos com metas de eliminações e elites, verificadas em `core/mission.js`. Para vários modos selecionáveis, receba uma definição de regras e balanceamento em `GameSession`, mantendo os sistemas comuns. Essa extensão ainda não está implementada.
+
+`hazards.js` mantém até 12 áreas estáticas com idade, aviso, dano e detonação única. Um aviso novo inicia em idade zero, tem um segundo completo e continua existindo após a morte de quem o lançou. A simulação não avança essas áreas em pausa ou evolução. `player-damage.js` compartilha invulnerabilidade e escudo entre contato e área, evitando dano duplicado por zonas simultâneas.
+
+Elites perseguem até 300 unidades, recuam abaixo de 210 e se deslocam lateralmente entre essas distâncias. Lançam marcações até 650 unidades, com intervalo de 4,2 segundos. A pressão da arena começa em 20 segundos: dois segundos sem sair 16 unidades de uma referência habilitam marcações a cada 2,5 segundos, com três pontos de dano. Movimentar-se reinicia a contagem, mas não cancela uma área já avisada. Isso impede usar espadas como proteção permanente contra todos os ataques. O teste de regressão cobre uma build parada com três espadas, escudo, vampirismo e vida aumentada.
 
 ## Colisões e desempenho
 

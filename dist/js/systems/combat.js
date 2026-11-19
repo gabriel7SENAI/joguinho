@@ -1,5 +1,6 @@
 import { CONFIG } from '../core/config.js';
 import { distance, segmentCircleHit } from '../core/math.js';
+import { damagePlayer } from './player-damage.js';
 
 export function spawnBullet(world, angle, kind = 'primary') {
   if (world.bullets.length >= CONFIG.maxBullets) return false;
@@ -102,6 +103,7 @@ export function resolveEnemies(world, emit) {
   for (const enemy of world.enemies) {
     if (enemy.hp <= 0) {
       world.kills++;
+      if (enemy.elite) world.eliteKills++;
       if (
         player.leech > 0 &&
         world.kills % (30 - player.leech * 5) === 0 &&
@@ -129,15 +131,7 @@ export function resolveEnemies(world, emit) {
     }
     const length = distance(player, enemy);
     if (length < enemy.r + player.r && player.invincible <= 0) {
-      if (player.shieldReady) {
-        player.shieldReady = false;
-        player.shieldCooldown = 15 - player.shield * 3;
-        emit({ type: 'shieldBreak', x: player.x, y: player.y });
-      } else {
-        player.hp = Math.max(0, player.hp - (enemy.contactDamage ?? 1));
-        emit({ type: 'damaged', x: player.x, y: player.y });
-      }
-      player.invincible = 1.15;
+      damagePlayer(world, enemy.contactDamage ?? 1, emit);
       enemy.x -= ((player.x - enemy.x) / (length || 1)) * 45;
       enemy.y -= ((player.y - enemy.y) / (length || 1)) * 45;
       if (player.hp <= 0) return;

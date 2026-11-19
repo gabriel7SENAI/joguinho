@@ -1,6 +1,6 @@
 ﻿# NEON RUSH
 
-Arena de sobrevivência para celular e PC, feita com JavaScript modular, HTML, CSS e Canvas. Sobreviva por cinco minutos, colete energia e escolha melhorias.
+Arena de sobrevivência para celular e PC, feita com JavaScript modular, HTML, CSS e Canvas. Para vencer, sobreviva cinco minutos, elimine pelo menos **200 inimigos** e derrote **três elites**. Os objetivos aparecem antes de começar e no HUD; somente fugir até o relógio acabar termina como missão incompleta.
 
 Escolha uma das quatro armas antes de entrar na arena:
 
@@ -30,9 +30,13 @@ Cristais de energia aparecem após eliminar inimigos. Ficam no chão por pelo me
 
 ## Dificuldade
 
-Elites começam a chegar após 45 segundos, com intervalo mínimo de 45 segundos e no máximo três vivos. São maiores, têm contorno dourado e barra de vida, causam dois pontos de dano e deixam mais experiência. Precisam de uma vaga no limite normal da horda para aparecer.
+Elites começam a chegar após 45 segundos, com intervalo mínimo de 45 segundos e no máximo três vivos. São maiores, têm contorno dourado e barra de vida, deixam mais experiência e mantêm distância para lançar ataques de área. Setas douradas indicam os que estiverem fora da tela. Precisam de uma vaga no limite normal da horda para aparecer.
 
-A partir de um minuto, os primeiros 12 segundos de cada minuto são uma **invasão**, com aparições mais frequentes e aviso na tela. Os cinco minutos de duração e o teto de 200 inimigos permanecem.
+**Saia dos círculos vermelhos:** a marcação fica fixa e avisa por um segundo antes de causar dano. Ela não desaparece se o elite morrer depois de lançar o ataque. Escudo e invulnerabilidade da arrancada funcionam; espadas não bloqueiam ataques no chão.
+
+Depois dos primeiros 20 segundos, ficar na mesma região por dois segundos também pode atrair ataques da arena. Eles causam três pontos de dano e repetem enquanto o jogador ficar parado. Movimentar-se evita essa pressão, mas ainda é necessário derrotar os elites e cumprir a meta de eliminações.
+
+A partir de um minuto, os primeiros 12 segundos de cada minuto são uma **invasão**, com aparições mais frequentes e aviso na tela. O teto de 200 inimigos permanece. As espadas mantêm a área de corte completa, mas têm intervalo maior entre acertos e menor empurrão, especialmente contra elites.
 
 A horda cresce gradualmente até 200 inimigos simultâneos. Tiros, cristais, partículas e a resolução do Canvas têm limites; objetos fora da tela continuam na simulação, mas não são desenhados. Halos e cristais usam imagens em cache; o personagem e os inimigos mantêm corpos e contornos vetoriais. O movimento é interpolado entre os passos da simulação, e a qualidade gráfica reduz resolução e partículas quando a taxa de quadros fica baixa por um período contínuo, preservando a nitidez mínima e o brilho dos atores. O texto da interface mantém sua resolução normal.
 
@@ -71,6 +75,8 @@ Para simular cinco minutos e medir o custo de CPU das regras, execute `node scri
 Acrescente `--powers` para simular com os quatro poderes no nível máximo. Explosões são limitadas a oito detonações por passo e 32 anéis visuais, compartilhando os limites existentes de tiros e partículas.
 
 Use `--starter=orbit`, `--starter=whip` ou `--starter=tesla` para testar outra arma inicial. `--arsenal` equipa as quatro armas, poderes e passivas no nível máximo; pode combinar com `--stress` para testar o limite de carga. Há no máximo três lâminas persistentes e 16 efeitos de chicote.
+
+O benchmark verifica duração e limites de carga, não exige vitória: a carga artificial pode terminar como missão incompleta. O resultado informa `won`, o motivo e quantos elites foram derrotados. O máximo de marcações de perigo simultâneas é 12.
 
 `node check-game.cjs` continua disponível para compatibilidade com o workflow anterior. A suíte inclui testes de regras, integração com navegador simulado e servidor HTTP local. Testes em navegador real e em celular ainda são necessários para conferir aparência e sensação dos controles.
 

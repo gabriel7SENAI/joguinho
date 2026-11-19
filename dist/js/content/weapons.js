@@ -55,10 +55,10 @@ export function orbitStats(player) {
     innerRadius: Math.max(player.r + 6, radius - bladeLength / 2),
     outerRadius: radius + bladeLength / 2,
     halfWidth: 6 + player.orbit,
-    damage: player.damage * (1.6 + player.orbit * 0.6),
+    damage: player.damage * (1.6 + player.orbit * 0.45),
     speed: (3.7 + player.orbit * 0.5) / modifiers.cooldown,
-    hitInterval: 0.28 * modifiers.cooldown,
-    knockback: 10 + player.orbit * 3,
+    hitInterval: Math.max(0.3, 0.52 * modifiers.cooldown),
+    knockback: 6 + player.orbit * 2,
   };
 }
 

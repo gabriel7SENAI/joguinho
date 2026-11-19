@@ -32,6 +32,7 @@ const effects = new Effects(() => 0.5),
     orbiters: 0,
     arcs: 0,
     elites: 0,
+    hazards: 0,
   };
 const stress = process.argv.includes('--stress');
 const arsenal = process.argv.includes('--arsenal');
@@ -91,7 +92,7 @@ while (game.world.phase !== PHASE.ENDED && steps < CONFIG.duration * 60 + 10) {
   while (game.world.phase === PHASE.UPGRADE) game.selectUpgrade(game.world.choices[0]);
   times.push(performance.now() - start);
   steps++;
-  for (const key of ['enemies', 'bullets', 'gems', 'pendingExplosions', 'orbiters'])
+  for (const key of ['enemies', 'bullets', 'gems', 'pendingExplosions', 'orbiters', 'hazards'])
     peaks[key] = Math.max(peaks[key], game.world[key].length);
   peaks.particles = Math.max(peaks.particles, effects.particles.length);
   peaks.rings = Math.max(peaks.rings, effects.rings.length);
@@ -100,7 +101,8 @@ while (game.world.phase !== PHASE.ENDED && steps < CONFIG.duration * 60 + 10) {
 }
 times.sort((a, b) => a - b);
 if (
-  !game.world.result?.won ||
+  !game.world.result ||
+  game.world.elapsed !== CONFIG.duration ||
   peaks.enemies > CONFIG.maxEnemies ||
   peaks.bullets > CONFIG.maxBullets ||
   peaks.gems > CONFIG.maxGems ||
@@ -109,7 +111,8 @@ if (
   peaks.pendingExplosions > CONFIG.maxEnemies ||
   peaks.orbiters > 3 ||
   peaks.arcs > CONFIG.graphics.maxWeaponEffects ||
-  peaks.elites > CONFIG.difficulty.maxElites
+  peaks.elites > CONFIG.difficulty.maxElites ||
+  peaks.hazards > CONFIG.hazards.maxActive
 )
   throw new Error('Simulação violou duração ou orçamento.');
 console.log(
@@ -120,6 +123,9 @@ console.log(
       allPowersMaxed: powers,
       starterWeapon: starter,
       fullArsenal: arsenal,
+      won: game.world.result.won,
+      resultReason: game.world.result.reason,
+      eliteKills: game.world.eliteKills,
       steps,
       kills: game.world.kills,
       peaks,

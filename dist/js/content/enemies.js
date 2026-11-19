@@ -66,5 +66,8 @@ export function createElite(x, y, elapsed = 0) {
   enemy.speed *= 1.12;
   enemy.experience *= 4;
   enemy.contactDamage = 2;
+  enemy.behavior = 'caster';
+  enemy.spellClock = 1.5;
+  enemy.strafeDirection = Math.floor(x + y) % 2 === 0 ? 1 : -1;
   return enemy;
 }

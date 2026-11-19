@@ -273,3 +273,35 @@ test('elite usa contorno dourado, halo dimensionado e barra de vida', () => {
     ),
   );
 });
+
+test('perigo no chão mostra área e aviso antes de explodir', () => {
+  const fixture = canvasFixture(),
+    renderer = new CanvasRenderer(fixture.canvas);
+  renderer.resize(390, 844, 1);
+  const game = new GameSession();
+  game.start();
+  game.world.hazards.push({
+    x: 1100,
+    y: 1100,
+    radius: 54,
+    age: 0.5,
+    delay: 1,
+    detonated: false,
+    source: 'elite',
+  });
+  renderer.render(game.world, new Effects(), 1000);
+  assert(fixture.calls.some(({ key, args }) => key === 'arc' && args[2] === 54));
+  assert(fixture.calls.some(({ key, args }) => key === 'fillText' && args[0] === '!'));
+  assert(!fixture.writes.some(({ key, value }) => key === 'shadowBlur' && value > 0));
+});
+
+test('setas indicam elites fora da tela para que o objetivo seja localizável', () => {
+  const fixture = canvasFixture(),
+    renderer = new CanvasRenderer(fixture.canvas);
+  renderer.resize(390, 844, 1);
+  const game = new GameSession();
+  game.start();
+  game.world.enemies.push(createElite(2000, 1100, 90));
+  renderer.render(game.world, new Effects(), 1000);
+  assert(fixture.calls.some(({ key, args }) => key === 'fillText' && args[0] === 'ELITE'));
+});

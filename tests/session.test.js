@@ -137,13 +137,14 @@ test('catálogo exclui multishot no limite e usa IDs únicos', () => {
 test('vitória limita tempo e preserva o placar final', () => {
   const game = setup();
   game.world.elapsed = CONFIG.duration - 0.001;
-  game.world.kills = 7;
+  game.world.kills = CONFIG.mission.kills;
+  game.world.eliteKills = CONFIG.mission.elites;
   game.update(1 / 60);
   assert.equal(game.world.result.won, true);
   assert.equal(game.world.elapsed, CONFIG.duration);
-  assert.equal(game.score, 700 + CONFIG.duration * 10);
+  assert.equal(game.score, CONFIG.mission.kills * 100 + CONFIG.duration * 10);
   game.update(100);
-  assert.equal(game.score, 700 + CONFIG.duration * 10);
+  assert.equal(game.score, CONFIG.mission.kills * 100 + CONFIG.duration * 10);
 });
 
 test('simulação reproduzível não depende de DOM, áudio ou armazenamento', () => {

@@ -21,6 +21,8 @@ export class GameView {
       return this.elements.get(id);
     };
     this.$('goal').textContent = `SOBREVIVA ATÉ ${formatTime(CONFIG.duration)}`;
+    this.$('mission-brief').textContent =
+      `Vença sobrevivendo ${formatTime(CONFIG.duration)}, eliminando ${CONFIG.mission.kills} inimigos e ${CONFIG.mission.elites} elites. Saia dos círculos vermelhos!`;
   }
 
   bind(actions) {
@@ -162,6 +164,10 @@ export class GameView {
     this.writeText('timer', formatTime(world.elapsed));
     this.writeText('score', formatScore(score));
     this.writeText('level', player.level);
+    this.writeText(
+      'mission-progress',
+      `${Math.min(world.kills, CONFIG.mission.kills)}/${CONFIG.mission.kills} eliminações · ${Math.min(world.eliteKills, CONFIG.mission.elites)}/${CONFIG.mission.elites} elites`,
+    );
     const xpWidth = Math.min(100, (player.xp / player.needed) * 100).toFixed(1) + '%';
     if (this.xpWidth !== xpWidth) {
       this.$('xp').style.width = xpWidth;
@@ -186,17 +192,27 @@ export class GameView {
   }
 
   renderResults(result, record) {
+    const incomplete = result.reason === 'objectives';
     this.openModal(
-      result.won ? 'MISSÃO CONCLUÍDA' : record ? 'NOVO RECORDE PESSOAL' : 'FIM DE PARTIDA',
-      result.won ? 'VOCÊ É UMA LENDA.' : 'MAIS UMA TENTATIVA?',
       result.won
-        ? `${formatTime(result.elapsed)} de sobrevivência. Você dominou o Distrito Elétrico.`
-        : 'Cada tentativa te deixa mais perto. A arena te espera.',
+        ? 'MISSÃO CONCLUÍDA'
+        : incomplete
+          ? 'TEMPO ESGOTADO'
+          : record
+            ? 'NOVO RECORDE PESSOAL'
+            : 'FIM DE PARTIDA',
+      result.won ? 'VOCÊ É UMA LENDA.' : incomplete ? 'MISSÃO INCOMPLETA' : 'MAIS UMA TENTATIVA?',
+      result.won
+        ? `${formatTime(result.elapsed)} e todos os objetivos cumpridos. Você dominou o Distrito Elétrico.`
+        : incomplete
+          ? `Você sobreviveu, mas faltou concluir a missão: ${result.kills}/${CONFIG.mission.kills} eliminações e ${result.eliteKills}/${CONFIG.mission.elites} elites.`
+          : 'Cada tentativa te deixa mais perto. A arena te espera.',
     );
     for (const [value, label] of [
       [result.score, 'PONTOS'],
       [formatTime(result.elapsed), 'TEMPO'],
       [result.kills, 'ELIMINAÇÕES'],
+      [result.eliteKills, 'ELITES'],
     ]) {
       const item = this.document.createElement('div'),
         strong = this.document.createElement('strong'),

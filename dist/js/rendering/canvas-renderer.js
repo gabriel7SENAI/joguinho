@@ -4,6 +4,7 @@ import { ENEMIES } from '../content/enemies.js';
 import { RenderQuality } from './quality.js';
 import { SpriteAtlas, drawSprite } from './sprite-atlas.js';
 import { drawWeapons, drawWeaponEffects } from './weapon-renderer.js';
+import { drawHazards, drawEliteIndicators } from './hazard-renderer.js';
 
 const WORLD = CONFIG.worldSize;
 const random = (min, max) => randomBetween(Math.random, min, max);
@@ -169,6 +170,7 @@ function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
     }
   }
   // O corpo do cristal é sempre vetorial e fica acima da horda, abaixo do jogador.
+  drawHazards(ctx, world);
   // O cache é um complemento visual, nunca a única forma de enxergar o drop.
   for (const gem of gems) {
     if (!visible(gem)) continue;
@@ -259,6 +261,7 @@ function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
         .padStart(2, '0');
     ctx.fillRect(0, 0, w, h);
   }
+  drawEliteIndicators(ctx, world, w, h, cx, cy);
 }
 function drawHero(ctx, t, left, top, w, h) {
   const px = left + w * (w > 650 ? 0.73 : 0.82),

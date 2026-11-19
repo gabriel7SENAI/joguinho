@@ -36,8 +36,23 @@ export function moveEnemies(world, dt) {
     const length = Math.hypot(dx, dy) || 1;
     enemy.slowTime = Math.max(0, (enemy.slowTime ?? 0) - dt);
     const speed = enemy.speed * (enemy.slowTime > 0 ? enemy.slowFactor : 1);
-    enemy.x += (dx / length) * speed * dt;
-    enemy.y += (dy / length) * speed * dt;
+    if (enemy.behavior === 'caster') {
+      const approach = length > 300 ? 1 : length < 210 ? -1 : 0;
+      const strafe = (enemy.strafeDirection ?? 1) * 0.35;
+      enemy.x = clamp(
+        enemy.x + ((dx * approach - dy * strafe) / length) * speed * dt,
+        20,
+        CONFIG.worldSize - 20,
+      );
+      enemy.y = clamp(
+        enemy.y + ((dy * approach + dx * strafe) / length) * speed * dt,
+        20,
+        CONFIG.worldSize - 20,
+      );
+    } else {
+      enemy.x += (dx / length) * speed * dt;
+      enemy.y += (dy / length) * speed * dt;
+    }
     enemy.hit = Math.max(0, enemy.hit - dt);
   }
 }

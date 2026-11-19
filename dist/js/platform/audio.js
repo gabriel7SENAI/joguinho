@@ -16,6 +16,8 @@ const SOUNDS = {
   shieldBreak: [240, 0.1, 'triangle', 0.03],
   eliteSpawned: [180, 0.25, 'triangle', 0.035],
   invasion: [240, 0.2, 'triangle', 0.03],
+  groundWarning: [750, 0.12, 'triangle', 0.025],
+  groundBlast: [100, 0.15, 'triangle', 0.03],
 };
 
 export class AudioService {
