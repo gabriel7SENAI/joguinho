@@ -1,15 +1,47 @@
-# NEON RUSH
+﻿# NEON RUSH
 
-Arena de sobrevivência em HTML, CSS e JavaScript, sem dependências de execução. Abra `dist/index.html` ou sirva a pasta `dist` com um servidor estático.
+Arena de sobrevivência para celular e PC, feita com JavaScript modular, HTML, CSS e Canvas. Sobreviva por cinco minutos, colete energia e escolha melhorias.
 
-Sobreviva por três minutos. WASD/setas ou controle por toque movem o personagem. Espaço ou o botão de arrancada dão um impulso com breve invulnerabilidade. Os disparos são automáticos. Colete os cristais para escolher melhorias. P/Esc ou o botão de pausa pausam a partida. Trocar de aba também pausa.
+A horda cresce gradualmente até 200 inimigos simultâneos. Tiros, cristais, partículas e a resolução do Canvas têm limites; objetos fora da tela continuam na simulação, mas não são desenhados. Em arenas cheias, os brilhos dos objetos diminuem para aliviar o custo gráfico.
 
-O recorde é local ao navegador, sem ranking online. O jogo não faz chamadas de IA: a IA ajudou a criar o projeto. Não há bibliotecas externas de jogo; as fontes do Google são opcionais, com alternativas locais.
+## Jogar e desenvolver
 
-Arquivos: `index.html` organiza as telas; `style.css` define o visual e adapta o layout; `game.js` contém controles, regras e desenho no Canvas.
+Use Node.js 24 ou superior. Não é necessário instalar dependências.
 
-## GitHub Pages
+```powershell
+cd C:\Users\476849624\Documents\codex\neon-rush
+npm.cmd start
+```
 
-O workflow `.github/workflows/pages.yml` verifica as regras e publica somente `dist/` quando a branch `main` recebe atualizações. No repositório, configure **Settings → Pages → Source → GitHub Actions**. A URL publicada aparece na execução do workflow e em Settings → Pages.
+Abra **http://localhost:5173**. No Windows, `JOGAR.bat` inicia o servidor e abre o navegador. Mantenha o terminal aberto durante a partida e use Ctrl+C para encerrar.
 
-A pasta `.openai/` pertence à tentativa de hospedagem Sites e é ignorada pelo Git. Ela não é necessária para GitHub Pages.
+Os módulos precisam ser servidos por HTTP: abrir `dist/index.html` diretamente como arquivo não carrega esta versão. Isso não afeta o GitHub Pages, que já serve por HTTPS.
+
+**PC:** WASD ou setas para mover; espaço para arrancada; P/Esc para pausar. **Celular:** controle virtual e botão de arrancada. Os ataques são automáticos. Trocar de aba pausa a partida. O recorde fica salvo no navegador do aparelho.
+
+## Estrutura e evolução
+
+Leia [ARCHITECTURE.md](ARCHITECTURE.md) para entender o fluxo e acrescentar conteúdo. Comece pelos catálogos de [inimigos](dist/js/content/enemies.js) e [melhorias](dist/js/content/upgrades.js). Os valores gerais ficam em [config.js](dist/js/core/config.js).
+
+O núcleo não depende das telas, áudio ou armazenamento. O loop usa passos fixos, e as colisões consultam uma grade espacial. A interface e os efeitos consomem o estado e os eventos da partida.
+
+## Verificar
+
+```powershell
+npm.cmd run check
+npm.cmd test
+```
+
+Para simular cinco minutos e medir o custo de CPU das regras, execute `node scripts/benchmark.mjs`. Use `node scripts/benchmark.mjs --stress` para carga artificial com 200 inimigos, 700 cristais e efeitos no limite. Essas medições não representam FPS nem desempenho gráfico no celular.
+
+`node check-game.cjs` continua disponível para compatibilidade com o workflow anterior. A suíte inclui testes de regras, integração com navegador simulado e servidor HTTP local. Testes em navegador real e em celular ainda são necessários para conferir aparência e sensação dos controles.
+
+## Publicar no GitHub Pages
+
+No repositório, selecione **Settings → Pages → Source → GitHub Actions**. O workflow `.github/workflows/pages.yml` verifica o projeto e publica somente `dist/` quando a branch `main` recebe atualizações. A URL aparece na execução do workflow e em Settings → Pages.
+
+Não precisa de instalação, build, API ou servidor Node na hospedagem. Envie a pasta `dist/` completa, incluindo `js/`.
+
+A pasta `.openai/` pertence à tentativa anterior de hospedagem Sites e é ignorada pelo Git. Não é necessária para GitHub Pages.
+
+O jogo não faz chamadas de IA, não tem multiplayer nem ranking online. As fontes do Google são opcionais, com alternativas locais.
