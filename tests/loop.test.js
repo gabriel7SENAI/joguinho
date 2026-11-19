@@ -56,3 +56,22 @@ test('loop limita atrasos e start repetido não cria outro agendamento', () => {
   loop.tick(70000);
   assert.equal(updates, 6);
 });
+
+test('loop fornece a fração entre passos para suavizar quadros intermediários', () => {
+  const alphas = [];
+  const loop = new GameLoop({
+    update() {},
+    render: (_, alpha) => alphas.push(alpha),
+    isPlaying: () => true,
+    requestFrame: () => 1,
+    cancelFrame() {},
+  });
+  loop.start();
+  loop.tick(0);
+  loop.tick(1000 / 120);
+  loop.tick(1000 / 60);
+  assert.equal(alphas[0], 0);
+  assert(Math.abs(alphas[1] - 0.5) < 1e-9);
+  assert(Math.abs(alphas[2]) < 1e-9);
+  loop.stop();
+});

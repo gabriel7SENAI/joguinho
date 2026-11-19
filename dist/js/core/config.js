@@ -21,8 +21,9 @@ export const CONFIG = Object.freeze({
     intervalRampSeconds: 270,
   }),
   graphics: Object.freeze({
-    maxPixels: 1600000,
-    maxParticles: 350,
+    maxPixels: 1000000,
+    maxDpr: 1.25,
+    maxParticles: 180,
     glowEnemyLimit: 100,
     cullMargin: 80,
   }),

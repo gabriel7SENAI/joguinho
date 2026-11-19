@@ -5,6 +5,8 @@ export function collectEnergy(world, dt, emit) {
   const player = world.player;
   for (let i = world.gems.length - 1; i >= 0; i--) {
     const gem = world.gems[i];
+    gem.previousX = gem.x;
+    gem.previousY = gem.y;
     let length = distance(gem, player);
     if (length < player.magnet && length > 0) {
       // Limita o deslocamento para o cristal não ultrapassar o jogador.

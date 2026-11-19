@@ -32,6 +32,8 @@ dist/
     rendering/
       canvas-renderer.js     Desenha o estado da partida
       effects.js             Partículas e tremor de câmera
+      sprite-atlas.js        Imagens de formas e brilhos calculadas uma vez
+      quality.js             Qualidade gráfica adaptada à cadência de quadros
     ui/
       game-view.js           Telas, HUD e escolhas
       format.js              Formatação de tempo e pontos
@@ -71,6 +73,8 @@ Estados: `home → playing → paused/upgrade/ended`. Comandos validam o estado 
 
 `GameLoop` acumula tempo e avança a simulação em passos de 1/60 de segundo. Desenhar a 30, 60 ou 120 FPS mantém a mesma velocidade. Atrasos muito longos são limitados a 0,1 s por quadro; trocar de aba pausa a partida em vez de recuperar o tempo perdido.
 
+O loop fornece ao renderizador a fração de tempo entre passos. As posições anteriores e atuais de jogador, câmera, inimigos, tiros e cristais são interpoladas apenas no desenho, evitando saltos em monitores com cadência diferente de 60 Hz. Colisões e regras continuam usando as posições atuais da simulação.
+
 ## Como acrescentar conteúdo
 
 **Balanceamento:** altere `core/config.js`. Duração, velocidade inicial, vida, dash e atributos da arma ficam centralizados.
@@ -91,9 +95,13 @@ A interseção segmento/círculo considera o caminho inteiro percorrido pelo tir
 
 O limite da horda começa em 40 e cresce até 200 em 210 segundos. O intervalo entre aparições diminui de 0,85 para 0,16 segundo ao longo de 270 segundos. Uma partida maior gera mais inimigos no total, sem manter todos os inimigos já gerados em memória.
 
-Os limites estão em `CONFIG`: 200 inimigos, 128 tiros, 700 cristais e 350 partículas. A grade reaproveita seus arrays de células, e os tiros reutilizam uma coleção de candidatos por passo. Sem tiros ativos, não reconstruímos o índice. As partículas sobreviventes são compactadas no mesmo array.
+Os limites estão em `CONFIG`: 200 inimigos, 128 tiros, 700 cristais e até 180 partículas. A grade reaproveita seus arrays de células, e os tiros reutilizam uma coleção de candidatos por passo. Sem tiros ativos, não reconstruímos o índice. As partículas sobreviventes são compactadas no mesmo array.
 
-O renderizador descarta desenhos fora da área visível com margem e limita o Canvas a 1,6 milhão de pixels. Acima de 100 inimigos ativos, desliga o desfoque de brilho de inimigos, cristais e tiros; o personagem mantém o destaque. Essas decisões não eliminam inimigos, alteram colisões ou mudam a dificuldade.
+O renderizador descarta desenhos fora da área visível com margem e limita o Canvas a 1 milhão de pixels e DPR de 1,25. As 18 variantes de inimigos, cristais e personagem são preparadas em pequenos Canvas antes da partida. O Canvas principal copia essas imagens sem recalcular desfoque por objeto. Tiros e marcas da grade são desenhados em lotes. O teste com navegador simulado valida o uso do cache, mas não mede seu custo real na GPU.
+
+`RenderQuality` observa intervalos de quadros durante a partida. Depois de ao menos 1,5 segundo e 30 amostras com média acima de 24 ms, reduz um nível. Os níveis usam escalas de resolução de 1, 0,8 e 0,65 e limites de partículas de 180, 108 e 54. A recuperação exige pelo menos 10 segundos de janelas estáveis com média abaixo de 18 ms. Pausas não entram nessa medição. Acima de 100 inimigos ou nos níveis reduzidos, utiliza sprites sem brilho; o personagem perde o brilho apenas nos níveis reduzidos. Nenhuma dessas decisões elimina inimigos, altera colisões ou muda a dificuldade.
+
+A interface só reescreve os valores que mudaram. O áudio limita vozes simultâneas a oito e agrupa coletas ocorridas em intervalos curtos, desconectando os nós ao terminar. A vinheta sobreposta fica oculta durante a partida, e as janelas não usam filtro de desfoque sobre o cenário.
 
 ## Testes e limites
 

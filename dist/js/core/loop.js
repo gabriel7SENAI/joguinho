@@ -39,7 +39,8 @@ export class GameLoop {
       }
     }
     if (!this.isPlaying()) this.accumulator = 0;
-    this.render(timestamp);
+    const alpha = this.isPlaying() ? Math.max(0, Math.min(1, this.accumulator / CONFIG.step)) : 1;
+    this.render(timestamp, alpha);
     if (this.running) this.frameId = this.requestFrame(this.tick);
   }
 

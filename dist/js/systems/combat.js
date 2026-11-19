@@ -40,6 +40,8 @@ export function updateBullets(world, grid, dt, emit) {
   const candidates = new Set();
   for (const bullet of world.bullets) {
     if (bullet.life <= 0) continue;
+    bullet.previousX = bullet.x;
+    bullet.previousY = bullet.y;
     const start = { x: bullet.x, y: bullet.y };
     const travel = Math.min(dt, bullet.life);
     bullet.x += bullet.vx * travel;

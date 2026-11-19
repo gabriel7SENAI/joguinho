@@ -9,6 +9,7 @@ export class GameView {
     this.disposers = [];
     this.modalKey = null;
     this.toastTimer = null;
+    this.values = new Map();
     this.$ = (id) => {
       if (!this.elements.has(id)) {
         const element = document.getElementById(id);
@@ -27,6 +28,13 @@ export class GameView {
     }
   }
 
+  writeText(id, value) {
+    const text = String(value);
+    if (this.values.get(id) === text) return;
+    this.values.set(id, text);
+    this.$(id).textContent = text;
+  }
+
   openModal(tag, title, copy) {
     this.$('modal-tag').textContent = tag;
     this.$('modal-title').textContent = title;
@@ -40,15 +48,15 @@ export class GameView {
     const world = session.world,
       phase = world.phase;
     const home = phase === PHASE.HOME;
-    this.$('home').hidden = !home;
-    this.$('hud').hidden = home;
-    this.$('controls').hidden = home;
-    this.$('modal').hidden = ![PHASE.PAUSED, PHASE.UPGRADE, PHASE.ENDED].includes(phase);
-    this.document.body.classList.toggle('playing', !home);
-    this.$('status').textContent = home ? 'ARENA 01' : 'SISTEMA ATIVO';
-    this.$('home-best').textContent = formatScore(best);
+    this.writeText('home-best', formatScore(best));
     const key = `${phase}:${world.player.level}`;
     if (key !== this.modalKey) {
+      this.$('home').hidden = !home;
+      this.$('hud').hidden = home;
+      this.$('controls').hidden = home;
+      this.$('modal').hidden = ![PHASE.PAUSED, PHASE.UPGRADE, PHASE.ENDED].includes(phase);
+      this.document.body.classList.toggle('playing', !home);
+      this.writeText('status', home ? 'ARENA 01' : 'SISTEMA ATIVO');
       this.modalKey = key;
       if (phase === PHASE.PAUSED) {
         this.openModal(
@@ -90,10 +98,14 @@ export class GameView {
 
   renderHud(world, score) {
     const player = world.player;
-    this.$('timer').textContent = formatTime(world.elapsed);
-    this.$('score').textContent = formatScore(score);
-    this.$('level').textContent = player.level;
-    this.$('xp').style.width = Math.min(100, (player.xp / player.needed) * 100) + '%';
+    this.writeText('timer', formatTime(world.elapsed));
+    this.writeText('score', formatScore(score));
+    this.writeText('level', player.level);
+    const xpWidth = Math.min(100, (player.xp / player.needed) * 100).toFixed(1) + '%';
+    if (this.xpWidth !== xpWidth) {
+      this.$('xp').style.width = xpWidth;
+      this.xpWidth = xpWidth;
+    }
     const healthKey = `${player.hp}:${player.maxHp}`;
     if (this.healthKey !== healthKey) {
       this.healthKey = healthKey;
@@ -104,9 +116,12 @@ export class GameView {
         this.$('hearts').append(heart);
       }
     }
-    this.$('dash').disabled = player.dash > 0;
-    this.$('dash').querySelector('small').textContent =
-      player.dash > 0 ? `${Math.ceil(player.dash)}s` : 'ARRANCADA';
+    const dashText = player.dash > 0 ? `${Math.ceil(player.dash)}s` : 'ARRANCADA';
+    if (this.dashText !== dashText) {
+      this.dashText = dashText;
+      this.$('dash').disabled = player.dash > 0;
+      this.$('dash').querySelector('small').textContent = dashText;
+    }
   }
 
   renderResults(result, record) {

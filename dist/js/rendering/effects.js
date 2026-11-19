@@ -6,6 +6,7 @@ import { CONFIG } from '../core/config.js';
 export class Effects {
   constructor(random = Math.random) {
     this.random = random;
+    this.particleLimit = CONFIG.graphics.maxParticles;
     this.reset();
   }
   reset() {
@@ -16,7 +17,7 @@ export class Effects {
 
   burst(x, y, color, count = 12) {
     // Respeita o orçamento antes de alocar partículas, mesmo em muitas mortes juntas.
-    count = Math.min(count, CONFIG.graphics.maxParticles - this.particles.length);
+    count = Math.min(count, this.particleLimit - this.particles.length);
     for (let i = 0; i < count; i++) {
       const angle = this.random() * Math.PI * 2;
       const speed = randomBetween(this.random, 35, 190);
@@ -41,6 +42,11 @@ export class Effects {
       this.burst(x, y, '#ffffff', 18);
     }
     if (type === 'dash') this.rings.push({ x, y, r: 15, life: 0.35, max: 0.35, color: '#b6ff49' });
+  }
+
+  setQuality(level) {
+    this.particleLimit = Math.floor(CONFIG.graphics.maxParticles * [1, 0.6, 0.3][level]);
+    if (this.particles.length > this.particleLimit) this.particles.length = this.particleLimit;
   }
 
   update(dt, player) {

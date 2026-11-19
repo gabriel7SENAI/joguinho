@@ -63,7 +63,10 @@ export class GameApp {
         this.effects.update(dt, this.session.world.player);
         this.sync(dt);
       },
-      render: (time) => this.renderer.render(this.session.world, this.effects, time),
+      render: (time, alpha) => {
+        this.renderer.render(this.session.world, this.effects, time, alpha);
+        this.effects.setQuality(this.renderer.quality.level);
+      },
       requestFrame: (callback) => window.requestAnimationFrame(callback),
       cancelFrame: (id) => window.cancelAnimationFrame(id),
     });

@@ -13,6 +13,8 @@ export class AudioService {
     this.contextFactory = contextFactory;
     this.muted = true;
     this.context = null;
+    this.activeVoices = new Set();
+    this.lastPlayed = new Map();
   }
 
   toggle() {
@@ -22,16 +24,23 @@ export class AudioService {
   }
 
   handle(event) {
+    if (this.muted) return;
+    // Coletar dezenas de cristais em um passo não cria dezenas de osciladores.
+    const now = this.context?.currentTime ?? 0;
+    const interval = event.type === 'energy' ? 0.06 : event.type === 'shot' ? 0.04 : 0.08;
+    if (now - (this.lastPlayed.get(event.type) ?? -Infinity) < interval) return;
+    this.lastPlayed.set(event.type, now);
     if (event.type === 'ended') this.play(event.result.won ? 900 : 100, 0.4, 'sawtooth', 0.05);
     else if (SOUNDS[event.type]) this.play(...SOUNDS[event.type]);
   }
 
   play(frequency, duration = 0.06, type = 'sine', volume = 0.035) {
     if (this.muted) return;
+    if (this.activeVoices.size >= 8) return;
     try {
       this.context ??= this.contextFactory();
       const context = this.context;
-      Promise.resolve(context.resume()).catch(() => {});
+      if (context.state === 'suspended') Promise.resolve(context.resume()).catch(() => {});
       const oscillator = context.createOscillator(),
         gain = context.createGain();
       oscillator.type = type;
@@ -44,6 +53,12 @@ export class AudioService {
       gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + duration);
       oscillator.connect(gain);
       gain.connect(context.destination);
+      this.activeVoices.add(oscillator);
+      oscillator.onended = () => {
+        oscillator.disconnect();
+        gain.disconnect();
+        this.activeVoices.delete(oscillator);
+      };
       oscillator.start();
       oscillator.stop(context.currentTime + duration);
     } catch {
@@ -54,5 +69,7 @@ export class AudioService {
   dispose() {
     this.context?.close()?.catch(() => {});
     this.context = null;
+    this.activeVoices.clear();
+    this.lastPlayed.clear();
   }
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GameApp } from '../dist/js/app.js';
-import { PHASE } from '../dist/js/core/config.js';
+import { PHASE, CONFIG } from '../dist/js/core/config.js';
 import { createEnemy } from '../dist/js/content/enemies.js';
 import { RecordStore } from '../dist/js/platform/storage.js';
 
@@ -108,7 +108,7 @@ test('integração: menu, toque, dash, pausa, melhorias, resultado, reinício e 
   b.frame(0);
   assert(b.draws() > 0);
   assert.equal(el('home').hidden, false);
-  assert.equal(el('game').width, 780, 'DPR limitado a 2');
+  assert.equal(el('game').width, Math.floor(390 * CONFIG.graphics.maxDpr), 'DPR limitado');
   el('start').fire('click');
   assert.equal(app.session.world.phase, PHASE.PLAYING);
   assert.equal(el('home').hidden, true);

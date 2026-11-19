@@ -1,6 +1,8 @@
 import { CONFIG } from '../core/config.js';
 import { randomBetween } from '../core/math.js';
 import { ENEMIES } from '../content/enemies.js';
+import { RenderQuality } from './quality.js';
+import { SpriteAtlas, drawSprite } from './sprite-atlas.js';
 
 const WORLD = CONFIG.worldSize;
 const random = (min, max) => randomBetween(Math.random, min, max);
@@ -8,21 +10,45 @@ const random = (min, max) => randomBetween(Math.random, min, max);
 export class CanvasRenderer {
   constructor(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { alpha: false });
     if (!this.ctx) throw new Error('Canvas 2D indisponível neste navegador.');
     this.viewport = { width: 1, height: 1, dpr: 1 };
+    this.quality = new RenderQuality();
+    this.pixelRatio = 1;
+    this.atlas = new SpriteAtlas(() => canvas.ownerDocument?.createElement('canvas'));
+    // Prepara imagens antes da partida para não criar Canvas durante uma horda.
+    for (const glow of [false, true]) {
+      for (const type of Object.keys(ENEMIES)) {
+        this.atlas.enemy(type, false, glow);
+        this.atlas.enemy(type, true, glow);
+      }
+      this.atlas.gem(false, glow);
+      this.atlas.gem(true, glow);
+      this.atlas.player(glow);
+    }
   }
 
   resize(width, height, pixelRatio = 1) {
     // Limita a área real do Canvas, inclusive em telas grandes com DPR alto.
-    const dpr = Math.min(pixelRatio, 2, Math.sqrt(CONFIG.graphics.maxPixels / (width * height)));
+    this.pixelRatio = pixelRatio;
+    const dpr =
+      Math.min(
+        pixelRatio,
+        CONFIG.graphics.maxDpr,
+        Math.sqrt(CONFIG.graphics.maxPixels / (width * height)),
+      ) * this.quality.scale;
     this.viewport = { width, height, dpr };
-    this.canvas.width = Math.floor(width * dpr);
-    this.canvas.height = Math.floor(height * dpr);
+    const physicalWidth = Math.max(1, Math.floor(width * dpr));
+    const physicalHeight = Math.max(1, Math.floor(height * dpr));
+    if (this.canvas.width !== physicalWidth) this.canvas.width = physicalWidth;
+    if (this.canvas.height !== physicalHeight) this.canvas.height = physicalHeight;
   }
 
-  render(world, effects, time) {
-    draw(this.ctx, world, effects, this.viewport, time);
+  render(world, effects, time, alpha = 1) {
+    if (this.quality.observe(time, world.phase === 'playing')) {
+      this.resize(this.viewport.width, this.viewport.height, this.pixelRatio);
+    }
+    draw(this.ctx, world, effects, this.viewport, time, alpha, this.atlas, this.quality.level);
   }
 }
 
@@ -36,7 +62,12 @@ function poly(ctx, x, y, r, sides, rot = 0) {
   }
   ctx.closePath();
 }
-function draw(ctx, world, effects, viewport, t) {
+const renderX = (entity, alpha) =>
+  (entity.previousX ?? entity.x) + (entity.x - (entity.previousX ?? entity.x)) * alpha;
+const renderY = (entity, alpha) =>
+  (entity.previousY ?? entity.y) + (entity.y - (entity.previousY ?? entity.y)) * alpha;
+
+function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
   const { player, camera, enemies, bullets, gems, phase: state } = world;
   const { particles, rings, shake } = effects;
   const { width: w, height: h, dpr } = viewport;
@@ -44,8 +75,12 @@ function draw(ctx, world, effects, viewport, t) {
   ctx.fillStyle = '#080d1b';
   ctx.fillRect(0, 0, w, h);
   const home = state === 'home';
-  let cx = home ? CONFIG.worldSize / 2 : camera.x,
-    cy = home ? CONFIG.worldSize / 2 : camera.y;
+  const playerX = renderX(player, alpha),
+    playerY = renderY(player, alpha);
+  let cx = home ? CONFIG.worldSize / 2 : renderX(camera, alpha),
+    cy = home ? CONFIG.worldSize / 2 : renderY(camera, alpha);
+  // Nenhum desfoque é recalculado no Canvas principal durante a partida.
+  ctx.shadowBlur = 0;
   ctx.save();
   ctx.translate(
     w / 2 - cx + (shake ? random(-shake, shake) : 0),
@@ -59,7 +94,7 @@ function draw(ctx, world, effects, viewport, t) {
     entity.x <= left + w + margin &&
     entity.y >= top - margin &&
     entity.y <= top + h + margin;
-  const glow = enemies.length <= CONFIG.graphics.glowEnemyLimit;
+  const glow = qualityLevel === 0 && enemies.length <= CONFIG.graphics.glowEnemyLimit;
   ctx.strokeStyle = '#192638';
   ctx.lineWidth = 0.6;
   ctx.beginPath();
@@ -73,15 +108,15 @@ function draw(ctx, world, effects, viewport, t) {
   }
   ctx.stroke();
   ctx.strokeStyle = '#26384d';
+  ctx.beginPath();
   for (let x = Math.floor(left / 256) * 256; x < left + w; x += 256)
     for (let y = Math.floor(top / 256) * 256; y < top + h; y += 256) {
-      ctx.beginPath();
       ctx.moveTo(x - 3, y);
       ctx.lineTo(x + 3, y);
       ctx.moveTo(x, y - 3);
       ctx.lineTo(x, y + 3);
-      ctx.stroke();
     }
+  ctx.stroke();
   ctx.strokeStyle = '#ff508b';
   ctx.lineWidth = 4;
   ctx.strokeRect(0, 0, WORLD, WORLD);
@@ -92,57 +127,55 @@ function draw(ctx, world, effects, viewport, t) {
   }
   for (const g of gems) {
     if (!visible(g)) continue;
-    ctx.shadowBlur = glow ? 12 : 0;
-    ctx.shadowColor = '#4eeaff';
+    const x = renderX(g, alpha),
+      y = renderY(g, alpha);
+    if (drawSprite(ctx, atlas.gem(g.value > 1, glow), x, y, t * 0.0005)) continue;
     ctx.fillStyle = '#4eeaff';
-    poly(ctx, g.x, g.y, g.value > 1 ? 7 : 4, 4, t * 0.0005);
+    poly(ctx, x, y, g.value > 1 ? 7 : 4, 4, t * 0.0005);
     ctx.fill();
   }
   ctx.shadowBlur = 0;
   for (const e of enemies) {
     if (!visible(e)) continue;
+    const x = renderX(e, alpha),
+      y = renderY(e, alpha);
+    const angle = Math.atan2(playerY - y, playerX - x);
+    if (drawSprite(ctx, atlas.enemy(e.type, e.hit > 0, glow), x, y, angle)) continue;
     const visual = ENEMIES[e.type].visual;
     const color = e.hit > 0 ? '#fff' : visual.color;
-    ctx.shadowBlur = glow ? 15 : 0;
-    ctx.shadowColor = color;
     ctx.fillStyle = visual.fill;
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
-    poly(
-      ctx,
-      e.x,
-      e.y,
-      e.r,
-      visual.sides,
-      Math.atan2(player.y - e.y, player.x - e.x) + visual.rotation,
-    );
+    poly(ctx, x, y, e.r, visual.sides, angle + visual.rotation);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = color;
-    ctx.fillRect(e.x - 3, e.y - 3, 6, 6);
+    ctx.fillRect(x - 3, y - 3, 6, 6);
   }
-  ctx.shadowColor = '#b6ff49';
-  ctx.shadowBlur = glow ? 15 : 0;
   ctx.strokeStyle = '#b6ff49';
   ctx.lineWidth = 3;
+  ctx.beginPath();
   for (const b of bullets) {
     if (!visible(b)) continue;
-    ctx.beginPath();
-    ctx.moveTo(b.x, b.y);
-    ctx.lineTo(b.x - b.vx * 0.018, b.y - b.vy * 0.018);
-    ctx.stroke();
+    const x = renderX(b, alpha),
+      y = renderY(b, alpha);
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - b.vx * 0.018, y - b.vy * 0.018);
   }
-  if (!(player.invincible > 0 && Math.floor(t / 80) % 2)) {
+  ctx.stroke();
+  if (
+    !(player.invincible > 0 && Math.floor(t / 80) % 2) &&
+    !drawSprite(ctx, atlas.player(qualityLevel === 0), playerX, playerY, t * 0.001)
+  ) {
     ctx.fillStyle = '#b6ff49';
-    ctx.shadowBlur = 24;
-    poly(ctx, player.x, player.y, player.r, 6, t * 0.001);
+    poly(ctx, playerX, playerY, player.r, 6, t * 0.001);
     ctx.fill();
     ctx.fillStyle = '#122424';
-    poly(ctx, player.x, player.y, 7, 6, -t * 0.001);
+    poly(ctx, playerX, playerY, 7, 6, -t * 0.001);
     ctx.fill();
     ctx.fillStyle = '#efffd5';
     ctx.beginPath();
-    ctx.arc(player.x, player.y, 3, 0, 7);
+    ctx.arc(playerX, playerY, 3, 0, 7);
     ctx.fill();
   }
   ctx.shadowBlur = 0;

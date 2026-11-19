@@ -3,6 +3,10 @@ import { clamp, normalize } from '../core/math.js';
 
 export function movePlayer(world, input, dt) {
   const player = world.player;
+  player.previousX = player.x;
+  player.previousY = player.y;
+  world.camera.previousX = world.camera.x;
+  world.camera.previousY = world.camera.y;
   let { x, y } = normalize(input.x || 0, input.y || 0);
   const length = Math.hypot(x, y);
   if (length > 0.08) world.direction = { x: x / length, y: y / length };
@@ -22,6 +26,8 @@ export function movePlayer(world, input, dt) {
 export function moveEnemies(world, dt) {
   for (const enemy of world.enemies) {
     if (enemy.hp <= 0) continue;
+    enemy.previousX = enemy.x;
+    enemy.previousY = enemy.y;
     const dx = world.player.x - enemy.x,
       dy = world.player.y - enemy.y;
     const length = Math.hypot(dx, dy) || 1;
