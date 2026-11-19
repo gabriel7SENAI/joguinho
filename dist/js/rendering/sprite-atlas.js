@@ -1,7 +1,7 @@
 import { ENEMIES } from '../content/enemies.js';
 
-// Cada forma e seu brilho são rasterizados uma vez em um Canvas pequeno.
-// O quadro principal só copia a imagem, evitando shadowBlur por objeto por quadro.
+// Halos e cristais são rasterizados uma vez em um Canvas pequeno.
+// Os corpos dos atores mantêm vetores nítidos sem shadowBlur no quadro principal.
 export class SpriteAtlas {
   constructor(createCanvas) {
     this.createCanvas = createCanvas;
@@ -25,7 +25,7 @@ export class SpriteAtlas {
     }
     ctx.setTransform(2, 0, 0, 2, size, size);
     ctx.shadowColor = color;
-    ctx.shadowBlur = glow ? 12 : 0;
+    ctx.shadowBlur = glow ? 24 : 0;
     paint(ctx);
     const sprite = { canvas, size };
     this.cache.set(key, sprite);
@@ -38,14 +38,9 @@ export class SpriteAtlas {
     const color = hit ? '#fff' : visual.color;
     return this.get(`enemy:${type}:${hit}:${glow}`, definition.radius, color, glow, (ctx) => {
       polygon(ctx, definition.radius, visual.sides, visual.rotation);
-      ctx.fillStyle = visual.fill;
       ctx.strokeStyle = color;
       ctx.lineWidth = 2;
-      ctx.fill();
       ctx.stroke();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = color;
-      ctx.fillRect(-3, -3, 6, 6);
     });
   }
 
@@ -61,14 +56,6 @@ export class SpriteAtlas {
     return this.get(`player:${glow}`, 14, '#b6ff49', glow, (ctx) => {
       ctx.fillStyle = '#b6ff49';
       polygon(ctx, 14, 6);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = '#122424';
-      polygon(ctx, 7, 6);
-      ctx.fill();
-      ctx.fillStyle = '#efffd5';
-      ctx.beginPath();
-      ctx.arc(0, 0, 3, 0, Math.PI * 2);
       ctx.fill();
     });
   }

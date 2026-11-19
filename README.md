@@ -2,7 +2,7 @@
 
 Arena de sobrevivência para celular e PC, feita com JavaScript modular, HTML, CSS e Canvas. Sobreviva por cinco minutos, colete energia e escolha melhorias.
 
-A horda cresce gradualmente até 200 inimigos simultâneos. Tiros, cristais, partículas e a resolução do Canvas têm limites; objetos fora da tela continuam na simulação, mas não são desenhados. As formas e brilhos usam imagens em cache. O movimento é interpolado entre os passos da simulação, e a qualidade gráfica reduz resolução e partículas quando a taxa de quadros fica baixa por um período contínuo. O texto da interface mantém sua resolução normal.
+A horda cresce gradualmente até 200 inimigos simultâneos. Tiros, cristais, partículas e a resolução do Canvas têm limites; objetos fora da tela continuam na simulação, mas não são desenhados. Halos e cristais usam imagens em cache; o personagem e os inimigos mantêm corpos e contornos vetoriais. O movimento é interpolado entre os passos da simulação, e a qualidade gráfica reduz resolução e partículas quando a taxa de quadros fica baixa por um período contínuo, preservando a nitidez mínima e o brilho dos atores. O texto da interface mantém sua resolução normal.
 
 ## Jogar e desenvolver
 

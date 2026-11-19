@@ -31,12 +31,14 @@ export class CanvasRenderer {
   resize(width, height, pixelRatio = 1) {
     // Limita a área real do Canvas, inclusive em telas grandes com DPR alto.
     this.pixelRatio = pixelRatio;
-    const dpr =
-      Math.min(
-        pixelRatio,
-        CONFIG.graphics.maxDpr,
-        Math.sqrt(CONFIG.graphics.maxPixels / (width * height)),
-      ) * this.quality.scale;
+    const baseDpr = Math.min(
+      pixelRatio,
+      CONFIG.graphics.maxDpr,
+      Math.sqrt(CONFIG.graphics.maxPixels / (width * height)),
+    );
+    // A adaptação não derruba a nitidez abaixo de 1 pixel por pixel CSS,
+    // exceto quando o teto de pixels já exige isso em uma tela muito grande.
+    const dpr = Math.max(Math.min(1, baseDpr), baseDpr * this.quality.scale);
     this.viewport = { width, height, dpr };
     const physicalWidth = Math.max(1, Math.floor(width * dpr));
     const physicalHeight = Math.max(1, Math.floor(height * dpr));
@@ -140,7 +142,8 @@ function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
     const x = renderX(e, alpha),
       y = renderY(e, alpha);
     const angle = Math.atan2(playerY - y, playerX - x);
-    if (drawSprite(ctx, atlas.enemy(e.type, e.hit > 0, glow), x, y, angle)) continue;
+    // Só o halo fica no cache. Corpo, contorno e núcleo são vetores nítidos.
+    drawSprite(ctx, atlas.enemy(e.type, e.hit > 0, true), x, y, angle);
     const visual = ENEMIES[e.type].visual;
     const color = e.hit > 0 ? '#fff' : visual.color;
     ctx.fillStyle = visual.fill;
@@ -163,10 +166,8 @@ function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
     ctx.lineTo(x - b.vx * 0.018, y - b.vy * 0.018);
   }
   ctx.stroke();
-  if (
-    !(player.invincible > 0 && Math.floor(t / 80) % 2) &&
-    !drawSprite(ctx, atlas.player(qualityLevel === 0), playerX, playerY, t * 0.001)
-  ) {
+  if (!(player.invincible > 0 && Math.floor(t / 80) % 2)) {
+    drawSprite(ctx, atlas.player(true), playerX, playerY, t * 0.001);
     ctx.fillStyle = '#b6ff49';
     poly(ctx, playerX, playerY, player.r, 6, t * 0.001);
     ctx.fill();

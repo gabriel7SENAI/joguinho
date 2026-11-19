@@ -132,6 +132,41 @@ test('qualidade baixa corta apenas efeitos; regras e limites da horda são prese
   assert(effects.particles.length <= CONFIG.graphics.maxParticles * 0.3);
 });
 
+test('personagem e inimigos mantêm brilho, contorno e núcleo vetorial na qualidade baixa', () => {
+  const fixture = canvasFixture(),
+    renderer = new CanvasRenderer(fixture.canvas);
+  renderer.resize(390, 844, 3);
+  const game = new GameSession();
+  game.start();
+  game.world.player.invincible = 0;
+  game.world.enemies = [
+    createEnemy('normal', 1150, 1100),
+    createEnemy('fast', 1100, 1150),
+    createEnemy('tank', 1050, 1100),
+  ];
+  const effects = new Effects();
+  for (let i = 0; i < 120; i++) renderer.render(game.world, effects, i * 33);
+  assert.equal(renderer.quality.level, 2);
+  assert(renderer.viewport.dpr >= 1, 'resolução não fica abaixo do tamanho CSS no celular');
+  fixture.calls.length = 0;
+  renderer.render(game.world, effects, 4000);
+  assert(
+    fixture.calls.some(({ key }) => key === 'arc'),
+    'centro do personagem preservado',
+  );
+  assert(
+    fixture.calls.filter(({ key }) => key === 'fillRect').length >= 4,
+    'núcleos dos três inimigos preservados',
+  );
+  const actorSprites = fixture.calls
+    .filter(({ key }) => key === 'drawImage')
+    .map(({ args }) => args[0]);
+  assert(actorSprites.includes(renderer.atlas.player(true).canvas));
+  for (const type of ['normal', 'fast', 'tank'])
+    assert(actorSprites.includes(renderer.atlas.enemy(type, false, true).canvas));
+  assert(!fixture.writes.some(({ key, value }) => key === 'shadowBlur' && value > 0));
+});
+
 test('coleta em massa limita vozes de áudio e libera nós ao terminar', () => {
   let created = 0;
   const oscillators = [];
