@@ -5,7 +5,8 @@ import { RenderQuality } from '../dist/js/rendering/quality.js';
 import { GameSession } from '../dist/js/core/session.js';
 import { CONFIG } from '../dist/js/core/config.js';
 import { Effects } from '../dist/js/rendering/effects.js';
-import { createEnemy } from '../dist/js/content/enemies.js';
+import { createEnemy, createElite } from '../dist/js/content/enemies.js';
+import { orbitStats } from '../dist/js/content/weapons.js';
 import { AudioService } from '../dist/js/platform/audio.js';
 
 function canvasFixture() {
@@ -227,11 +228,19 @@ test('novas armas têm desenho próprio e o escudo aparece sem alterar a simula�
     'escudo',
   );
   assert(
-    fixture.calls.some(({ key, args }) => key === 'lineTo' && args[0] === 3 && args[1] === 15),
+    fixture.calls.some(
+      ({ key, args }) =>
+        key === 'lineTo' &&
+        args[0] === orbitStats(game.world.player).bladeLength / 2 &&
+        args[1] === 0,
+    ),
     'lâmina',
   );
   assert(
-    fixture.calls.some(({ key, args }) => key === 'arc' && args[2] === effects.arcs[0].radius),
+    fixture.calls.some(
+      ({ key, args }) =>
+        key === 'arc' && args[2] === effects.arcs.find((arc) => arc.type === 'whip').radius,
+    ),
     'chicote',
   );
   assert(
@@ -239,4 +248,28 @@ test('novas armas têm desenho próprio e o escudo aparece sem alterar a simula�
     'pulso elétrico',
   );
   assert.deepEqual(game.world, snapshot);
+});
+
+test('elite usa contorno dourado, halo dimensionado e barra de vida', () => {
+  const fixture = canvasFixture(),
+    renderer = new CanvasRenderer(fixture.canvas);
+  renderer.resize(390, 844, 1);
+  const game = new GameSession();
+  game.start();
+  const elite = createElite(1200, 1100, 90);
+  game.world.enemies.push(elite);
+  renderer.render(game.world, new Effects(), 1000);
+  assert(fixture.writes.some(({ key, value }) => key === 'strokeStyle' && value === '#ffd17c'));
+  assert(fixture.calls.some(({ key, args }) => key === 'arc' && args[2] === elite.r + 5));
+  assert(
+    fixture.calls.some(
+      ({ key, args }) => key === 'fillRect' && args[2] === elite.r * 2 && args[3] === 4,
+    ),
+  );
+  const sprite = renderer.atlas.enemy(elite.type, false, true);
+  assert(
+    fixture.calls.some(
+      ({ key, args }) => key === 'drawImage' && args[0] === sprite.canvas && args[3] > sprite.size,
+    ),
+  );
 });

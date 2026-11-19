@@ -52,6 +52,10 @@ export class Effects {
     if (type === 'whip' && this.arcs.length < CONFIG.graphics.maxWeaponEffects) {
       this.arcs.push({ ...event, life: 0.18, max: 0.18 });
     }
+    // Reserva espaço para golpes completos de chicote em meio aos impactos das espadas.
+    if (type === 'bladeImpact' && this.arcs.length < CONFIG.graphics.maxWeaponEffects - 2) {
+      this.arcs.push({ ...event, life: 0.12, max: 0.12 });
+    }
     if (type === 'tesla') this.addRing(x, y, '#80c6ff', 0.35, event.radius);
     if (type === 'shieldBreak') this.addRing(x, y, '#88eaff', 0.3, 54);
     if (type === 'healed') {

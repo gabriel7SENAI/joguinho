@@ -16,9 +16,9 @@ export const WEAPONS = {
     stat: 'orbit',
     name: 'Lâminas orbitais',
     symbol: '✦',
-    description: 'Lâminas giram ao seu redor e cortam quem se aproxima.',
+    description: 'Espadas longas giram ao seu redor, cortam e empurram inimigos próximos.',
     describe: (rank) =>
-      `${rank} ${rank === 1 ? 'lâmina gira' : 'lâminas giram'} ao seu redor. Mais lâminas e dano a cada nível.`,
+      `${Math.min(3, rank + 1)} espadas longas cortam ao seu redor. Evoluir aumenta o dano, o giro e a área de corte.`,
   },
   whip: {
     id: 'whip',
@@ -46,12 +46,19 @@ export function meleeStats(player) {
 
 export function orbitStats(player) {
   const modifiers = meleeStats(player);
+  const radius = 58 * modifiers.reach;
+  const bladeLength = (66 + player.orbit * 6) * modifiers.reach;
   return {
-    count: player.orbit,
-    radius: 64 * modifiers.reach,
-    damage: player.damage * (1.25 + player.orbit * 0.25),
-    speed: 3.2 / modifiers.cooldown,
-    hitInterval: 0.36 * modifiers.cooldown,
+    count: player.orbit > 0 ? Math.min(3, player.orbit + 1) : 0,
+    radius,
+    bladeLength,
+    innerRadius: Math.max(player.r + 6, radius - bladeLength / 2),
+    outerRadius: radius + bladeLength / 2,
+    halfWidth: 6 + player.orbit,
+    damage: player.damage * (1.6 + player.orbit * 0.6),
+    speed: (3.7 + player.orbit * 0.5) / modifiers.cooldown,
+    hitInterval: 0.28 * modifiers.cooldown,
+    knockback: 10 + player.orbit * 3,
   };
 }
 

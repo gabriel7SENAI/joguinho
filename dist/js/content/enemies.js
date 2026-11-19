@@ -53,5 +53,18 @@ export function createEnemy(type, x, y, elapsed = 0) {
     speed: definition.speed + elapsed * 0.24,
     experience: definition.experience,
     hit: 0,
+    contactDamage: 1,
   };
+}
+
+export function createElite(x, y, elapsed = 0) {
+  const enemy = createEnemy('tank', x, y, elapsed);
+  enemy.elite = true;
+  enemy.r *= 1.25;
+  enemy.hp *= 3;
+  enemy.maxHp = enemy.hp;
+  enemy.speed *= 1.12;
+  enemy.experience *= 4;
+  enemy.contactDamage = 2;
+  return enemy;
 }

@@ -73,12 +73,13 @@ function polygon(ctx, radius, sides, rotation = 0) {
   ctx.closePath();
 }
 
-export function drawSprite(ctx, sprite, x, y, angle = 0) {
+export function drawSprite(ctx, sprite, x, y, angle = 0, scale = 1) {
   if (!sprite) return false;
   ctx.save();
   ctx.translate(x, y);
   if (angle) ctx.rotate(angle);
-  ctx.drawImage(sprite.canvas, -sprite.size / 2, -sprite.size / 2, sprite.size, sprite.size);
+  const size = sprite.size * scale;
+  ctx.drawImage(sprite.canvas, -size / 2, -size / 2, size, size);
   ctx.restore();
   return true;
 }

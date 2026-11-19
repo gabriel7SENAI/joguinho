@@ -14,6 +14,8 @@ const SOUNDS = {
   tesla: [180, 0.16, 'sine', 0.025],
   healed: [900, 0.18, 'sine', 0.025],
   shieldBreak: [240, 0.1, 'triangle', 0.03],
+  eliteSpawned: [180, 0.25, 'triangle', 0.035],
+  invasion: [240, 0.2, 'triangle', 0.03],
 };
 
 export class AudioService {

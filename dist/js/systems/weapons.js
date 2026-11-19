@@ -22,27 +22,67 @@ function updateOrbit(world, dt, emit) {
   world.orbiters.length = Math.min(world.orbiters.length, stats.count);
   for (let i = 0; i < stats.count; i++) {
     const angle = world.orbitPhase + (i / stats.count) * Math.PI * 2;
-    const x = player.x + Math.cos(angle) * stats.radius,
-      y = player.y + Math.sin(angle) * stats.radius;
-    if (!world.orbiters[i]) world.orbiters.push({ x, y, previousX: x, previousY: y, angle });
+    const cos = Math.cos(angle),
+      sin = Math.sin(angle);
+    const x = player.x + cos * stats.radius,
+      y = player.y + sin * stats.radius;
+    const innerX = player.x + cos * stats.innerRadius,
+      innerY = player.y + sin * stats.innerRadius;
+    const tipX = player.x + cos * stats.outerRadius,
+      tipY = player.y + sin * stats.outerRadius;
+    if (!world.orbiters[i]) world.orbiters.push({ x, y, innerX, innerY, tipX, tipY, angle });
     const blade = world.orbiters[i];
     blade.previousX = blade.x;
     blade.previousY = blade.y;
+    blade.previousInnerX = blade.innerX;
+    blade.previousInnerY = blade.innerY;
+    blade.previousTipX = blade.tipX;
+    blade.previousTipY = blade.tipY;
     blade.x = x;
     blade.y = y;
     blade.angle = angle;
+    blade.innerX = innerX;
+    blade.innerY = innerY;
+    blade.tipX = tipX;
+    blade.tipY = tipY;
   }
   let hits = 0;
   for (const enemy of world.enemies) {
     enemy.orbitCooldown = Math.max(0, (enemy.orbitCooldown ?? 0) - dt);
   }
+  let impacts = 0;
   for (const blade of world.orbiters) {
-    const start = { x: blade.previousX, y: blade.previousY };
+    const inner = { x: blade.innerX, y: blade.innerY },
+      tip = { x: blade.tipX, y: blade.tipY };
+    const previousInner = { x: blade.previousInnerX, y: blade.previousInnerY };
+    const previousTip = { x: blade.previousTipX, y: blade.previousTipY };
     for (const enemy of world.enemies) {
       if (enemy.hp <= 0 || enemy.orbitCooldown > 0) continue;
-      if (segmentCircleHit(start, blade, enemy, enemy.r + 10) === null) continue;
+      const dx = enemy.x - player.x,
+        dy = enemy.y - player.y;
+      if (
+        dx * dx + dy * dy >
+        (stats.outerRadius + enemy.r + stats.halfWidth + player.speed * dt * 4) ** 2
+      )
+        continue;
+      const radius = enemy.r + stats.halfWidth;
+      // Verifica a lâmina inteira e as bordas percorridas entre os passos.
+      if (
+        segmentCircleHit(inner, tip, enemy, radius) === null &&
+        segmentCircleHit(previousInner, previousTip, enemy, radius) === null &&
+        segmentCircleHit(previousTip, tip, enemy, radius) === null &&
+        segmentCircleHit(previousInner, inner, enemy, radius) === null
+      )
+        continue;
       hitEnemy(world, enemy, stats.damage);
       enemy.orbitCooldown = stats.hitInterval;
+      const length = Math.hypot(dx, dy) || 1;
+      enemy.x = clamp(enemy.x + (dx / length) * stats.knockback, 20, CONFIG.worldSize - 20);
+      enemy.y = clamp(enemy.y + (dy / length) * stats.knockback, 20, CONFIG.worldSize - 20);
+      if (impacts < 4) {
+        emit({ type: 'bladeImpact', x: enemy.x, y: enemy.y, angle: blade.angle });
+        impacts++;
+      }
       hits++;
     }
   }

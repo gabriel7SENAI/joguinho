@@ -93,6 +93,9 @@ export class GameApp {
     for (const event of this.session.drainEvents()) {
       this.effects.handle(event);
       this.audio.handle(event);
+      if (event.type === 'eliteSpawned')
+        this.view.toast('Elite na arena! Os ataques dele causam mais dano.');
+      if (event.type === 'invasion') this.view.toast('INVASÃO! A horda está mais intensa.');
       if (event.type === 'started') this.newRecord = false;
       if (event.type === 'ended') {
         this.newRecord = event.result.score > this.best;

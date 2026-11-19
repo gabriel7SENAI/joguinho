@@ -134,7 +134,7 @@ export function resolveEnemies(world, emit) {
         player.shieldCooldown = 15 - player.shield * 3;
         emit({ type: 'shieldBreak', x: player.x, y: player.y });
       } else {
-        player.hp--;
+        player.hp = Math.max(0, player.hp - (enemy.contactDamage ?? 1));
         emit({ type: 'damaged', x: player.x, y: player.y });
       }
       player.invincible = 1.15;

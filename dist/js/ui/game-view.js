@@ -76,6 +76,16 @@ export class GameView {
       phase = world.phase;
     const home = phase === PHASE.HOME;
     this.writeText('home-best', formatScore(best));
+    this.writeText(
+      'status',
+      home
+        ? 'ARENA 01'
+        : world.invasion
+          ? 'INVASÃO'
+          : world.enemies.some((enemy) => enemy.elite)
+            ? 'ELITE NA ARENA'
+            : 'SISTEMA ATIVO',
+    );
     const key = `${phase}:${world.player.level}`;
     if (key !== this.modalKey) {
       this.$('home').hidden = !home;
@@ -83,7 +93,6 @@ export class GameView {
       this.$('controls').hidden = home;
       this.$('modal').hidden = ![PHASE.PAUSED, PHASE.UPGRADE, PHASE.ENDED].includes(phase);
       this.document.body.classList.toggle('playing', !home);
-      this.writeText('status', home ? 'ARENA 01' : 'SISTEMA ATIVO');
       this.modalKey = key;
       if (phase === PHASE.PAUSED) {
         this.openModal(

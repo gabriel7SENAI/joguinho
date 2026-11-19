@@ -135,10 +135,18 @@ function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
       y = renderY(e, alpha);
     const angle = Math.atan2(playerY - y, playerX - x);
     // Só o halo fica no cache. Corpo, contorno e núcleo são vetores nítidos.
-    drawSprite(ctx, atlas.enemy(e.type, e.hit > 0, true), x, y, angle);
+    drawSprite(
+      ctx,
+      atlas.enemy(e.type, e.hit > 0, true),
+      x,
+      y,
+      angle,
+      e.r / ENEMIES[e.type].radius,
+    );
     const visual = ENEMIES[e.type].visual;
-    const color = e.hit > 0 ? '#fff' : e.slowTime > 0 ? '#90f4ff' : visual.color;
-    ctx.fillStyle = visual.fill;
+    const color =
+      e.hit > 0 ? '#fff' : e.slowTime > 0 ? '#90f4ff' : e.elite ? '#ffd17c' : visual.color;
+    ctx.fillStyle = e.elite ? '#34261a' : visual.fill;
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     poly(ctx, x, y, e.r, visual.sides, angle + visual.rotation);
@@ -146,6 +154,19 @@ function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
     ctx.stroke();
     ctx.fillStyle = color;
     ctx.fillRect(x - 3, y - 3, 6, 6);
+    if (e.elite) {
+      ctx.strokeStyle = '#ffd17c';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, e.r + 5, 0, Math.PI * 2);
+      ctx.stroke();
+      const width = e.r * 2,
+        health = Math.max(0, Math.min(1, e.hp / e.maxHp));
+      ctx.fillStyle = '#1c1720';
+      ctx.fillRect(x - e.r, y - e.r - 12, width, 4);
+      ctx.fillStyle = '#ffd17c';
+      ctx.fillRect(x - e.r, y - e.r - 12, width * health, 4);
+    }
   }
   // O corpo do cristal é sempre vetorial e fica acima da horda, abaixo do jogador.
   // O cache é um complemento visual, nunca a única forma de enxergar o drop.

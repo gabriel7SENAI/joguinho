@@ -5,7 +5,7 @@ Arena de sobrevivência para celular e PC, feita com JavaScript modular, HTML, C
 Escolha uma das quatro armas antes de entrar na arena:
 
 - **Disparador:** mira e tiros automáticos no inimigo mais próximo.
-- **Lâminas orbitais:** lâminas giram ao seu redor e causam dano por contato.
+- **Lâminas orbitais:** começa com duas espadas longas opostas. Toda a lâmina corta, causa dano e empurra; evolui até três espadas maiores e mais rápidas.
 - **Chicote de plasma:** golpes em arco atingem grupos à frente.
 - **Pulso Tesla:** ondas elétricas acertam e empurram inimigos ao redor.
 
@@ -27,6 +27,12 @@ Enquanto houver algum poder especial disponível, pelo menos uma das três carta
 Quem começa com o disparador também recebe uma arma alternativa entre as opções de evolução enquanto ainda não tiver uma.
 
 Cristais de energia aparecem após eliminar inimigos. Ficam no chão por pelo menos 0,3 segundo antes de o ímã agir, têm contorno claro e continuam visíveis na qualidade gráfica baixa. Cristais maiores valem mais experiência.
+
+## Dificuldade
+
+Elites começam a chegar após 45 segundos, com intervalo mínimo de 45 segundos e no máximo três vivos. São maiores, têm contorno dourado e barra de vida, causam dois pontos de dano e deixam mais experiência. Precisam de uma vaga no limite normal da horda para aparecer.
+
+A partir de um minuto, os primeiros 12 segundos de cada minuto são uma **invasão**, com aparições mais frequentes e aviso na tela. Os cinco minutos de duração e o teto de 200 inimigos permanecem.
 
 A horda cresce gradualmente até 200 inimigos simultâneos. Tiros, cristais, partículas e a resolução do Canvas têm limites; objetos fora da tela continuam na simulação, mas não são desenhados. Halos e cristais usam imagens em cache; o personagem e os inimigos mantêm corpos e contornos vetoriais. O movimento é interpolado entre os passos da simulação, e a qualidade gráfica reduz resolução e partículas quando a taxa de quadros fica baixa por um período contínuo, preservando a nitidez mínima e o brilho dos atores. O texto da interface mantém sua resolução normal.
 

@@ -175,7 +175,7 @@ test('armas podem combinar; jogador de disparador recebe alternativa nas cartas'
   addEnemy(game.world, 1400, 1100);
   game.update(CONFIG.step);
   assert(game.world.bullets.length > 0);
-  assert.equal(game.world.orbiters.length, 1);
+  assert.equal(game.world.orbiters.length, 2);
 });
 
 test('armas e passivas respeitam níveis, pré-requisitos e limites de efeitos', () => {

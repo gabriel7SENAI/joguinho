@@ -2,7 +2,7 @@ import { CONFIG, PHASE } from './config.js';
 import { SpatialGrid } from './spatial-grid.js';
 import { chooseUpgrades, UPGRADES } from '../content/upgrades.js';
 import { movePlayer, moveEnemies } from '../systems/movement.js';
-import { spawnEnemies } from '../systems/spawning.js';
+import { spawnEnemies, isInvasion } from '../systems/spawning.js';
 import { fireWeapon, updateBullets, resolveEnemies } from '../systems/combat.js';
 import { collectEnergy } from '../systems/progression.js';
 import { updatePowers } from '../systems/powers.js';
@@ -33,6 +33,8 @@ function createWorld(phase, weaponId = 'blaster') {
     orbitPhase: 0,
     orbiters: [],
     weaponTimers: { whip: 0, tesla: 0 },
+    nextEliteAt: CONFIG.difficulty.eliteStart,
+    invasion: false,
   };
 }
 
@@ -137,8 +139,11 @@ export class GameSession {
       this.finish(true);
       return;
     }
+    const invasion = isInvasion(world.elapsed);
+    if (invasion && !world.invasion) this.emit({ type: 'invasion' });
+    world.invasion = invasion;
     movePlayer(world, input, dt);
-    spawnEnemies(world, viewport, dt, this.random);
+    spawnEnemies(world, viewport, dt, this.random, this.emit);
     moveEnemies(world, dt);
     fireWeapon(world, dt, this.emit);
     updateWeapons(world, dt, this.emit);

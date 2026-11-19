@@ -91,7 +91,9 @@ Os poderes especiais usam `kind: 'power'`, `stat`, `maxRank` e `describe(player)
 
 `content/weapons.js` define as quatro armas iniciais e funções de atributos. `GameSession.start(weaponId)` valida o identificador e equipa apenas a arma escolhida no nível 1. A tela inicial passa essa opção à aplicação, e reiniciar mantém a mesma escolha. Armas adicionais são cartas de `kind: 'weapon'`; melhorias de suporte usam `kind: 'passive'`, pré-requisitos e o mesmo limite de três níveis. Disparador, lâminas, chicote e Tesla podem coexistir.
 
-As lâminas são até três objetos persistentes com posições anteriores e atuais. Cada inimigo tem um intervalo mínimo entre cortes. O chicote consulta um cone à frente, orientado para o alvo próximo; Tesla consulta um círculo e aplica empurrão. Essas armas não criam projéteis e emitem apenas um evento visual por ataque ou passo com acerto. O chicote tem no máximo 16 arcos visuais simultâneos. Alcance e Overdrive alteram atributos compartilhados; congelamento mantém o atributo de velocidade base e aplica um fator temporário. Vampirismo é resolvido com as mortes; o escudo é consumido nas colisões e recarregado pelo relógio da partida. Nenhum desses relógios avança durante pausa ou escolha de melhoria.
+As espadas começam em duas posições opostas e evoluem até três objetos persistentes. Guardam posições do centro, da base e da ponta no passo anterior e no atual. A colisão verifica todo o comprimento da espada e as bordas percorridas entre passos, depois de um filtro de distância. Cada inimigo tem um intervalo mínimo entre cortes; o acerto aplica empurrão e no máximo quatro eventos de impacto por passo. Rastros e impactos usam o orçamento comum de 16 efeitos de arma.
+
+O chicote consulta um cone à frente, orientado para o alvo próximo; Tesla consulta um círculo e aplica empurrão. Essas armas não criam projéteis e emitem apenas um evento visual por ataque ou passo com acerto. Alcance e Overdrive alteram atributos compartilhados; congelamento mantém o atributo de velocidade base e aplica um fator temporário. Vampirismo é resolvido com as mortes; o escudo é consumido nas colisões e recarregado pelo relógio da partida. Nenhum desses relógios avança durante pausa ou escolha de melhoria.
 
 Chicote e Tesla mantêm o relógio em zero quando estão prontos sem alvos. O intervalo de recarga só é iniciado ao executar um ataque com alvo válido. A seleção do alvo do chicote considera o raio do inimigo, como a sua verificação de acerto.
 
@@ -112,6 +114,10 @@ A interseção segmento/círculo considera o caminho inteiro percorrido pelo tir
 Cristais recém-gerados recebem `pickupDelay` de 0,3 segundo, definido em `CONFIG.energy.dropDelay`. Durante esse intervalo não são atraídos nem coletados. Depois seguem a regra normal de magnetismo. O desenho combina halo em cache com um corpo vetorial de raio 6 (comum) ou 9 (valioso), contorno claro e centro branco, acima dos inimigos e abaixo do jogador. A redução de qualidade afeta o halo, sem suprimir o corpo do cristal.
 
 O limite da horda começa em 40 e cresce até 200 em 210 segundos. O intervalo entre aparições diminui de 0,85 para 0,16 segundo ao longo de 270 segundos. Uma partida maior gera mais inimigos no total, sem manter todos os inimigos já gerados em memória.
+
+`CONFIG.difficulty` configura elites e invasões. A partir de 45 segundos, um tanque elite pode ocupar uma vaga normal na próxima geração: tem 3× a vida do tanque da mesma etapa, raio 25% maior, velocidade 12% maior, recompensa 4× maior e dois pontos de dano por contato. Há no máximo três elites vivos e ao menos 45 segundos entre suas aparições. O halo existente é dimensionado, sem criar novas variantes em cache. Um contorno dourado e uma barra mostram sua condição.
+
+A partir de 60 segundos, os primeiros 12 segundos de cada minuto multiplicam o intervalo de geração por 0,72. São invasões com avisos de início, mantendo o limite de inimigos. Elites e invasões emitem eventos para a apresentação; a geração não acessa DOM ou áudio.
 
 Os limites estão em `CONFIG`: 200 inimigos, 128 tiros, 700 cristais e até 180 partículas. A grade reaproveita seus arrays de células, e os tiros reutilizam uma coleção de candidatos por passo. Sem tiros ativos, não reconstruímos o índice. As partículas sobreviventes são compactadas no mesmo array.
 

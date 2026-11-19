@@ -3,7 +3,7 @@ import { performance } from 'node:perf_hooks';
 import { GameSession } from '../dist/js/core/session.js';
 import { CONFIG, PHASE } from '../dist/js/core/config.js';
 import { Effects } from '../dist/js/rendering/effects.js';
-import { createEnemy } from '../dist/js/content/enemies.js';
+import { createEnemy, createElite } from '../dist/js/content/enemies.js';
 import { WEAPONS } from '../dist/js/content/weapons.js';
 
 let seed = 12345;
@@ -31,6 +31,7 @@ const effects = new Effects(() => 0.5),
     pendingExplosions: 0,
     orbiters: 0,
     arcs: 0,
+    elites: 0,
   };
 const stress = process.argv.includes('--stress');
 const arsenal = process.argv.includes('--arsenal');
@@ -59,7 +60,10 @@ if (stress) {
   // Carga artificial persistente: não é uma configuração acessível na partida.
   game.world.enemies = Array.from({ length: CONFIG.maxEnemies }, (_, i) => {
     const angle = (i / CONFIG.maxEnemies) * Math.PI * 2;
-    const enemy = createEnemy('tank', 1100 + Math.cos(angle) * 150, 1100 + Math.sin(angle) * 150);
+    const x = 1100 + Math.cos(angle) * 150,
+      y = 1100 + Math.sin(angle) * 150;
+    const enemy =
+      i < CONFIG.difficulty.maxElites ? createElite(x, y, 240) : createEnemy('tank', x, y);
     enemy.hp = Infinity;
     enemy.speed = 0;
     return enemy;
@@ -92,6 +96,7 @@ while (game.world.phase !== PHASE.ENDED && steps < CONFIG.duration * 60 + 10) {
   peaks.particles = Math.max(peaks.particles, effects.particles.length);
   peaks.rings = Math.max(peaks.rings, effects.rings.length);
   peaks.arcs = Math.max(peaks.arcs, effects.arcs.length);
+  peaks.elites = Math.max(peaks.elites, game.world.enemies.filter((enemy) => enemy.elite).length);
 }
 times.sort((a, b) => a - b);
 if (
@@ -103,7 +108,8 @@ if (
   peaks.rings > CONFIG.graphics.maxRings ||
   peaks.pendingExplosions > CONFIG.maxEnemies ||
   peaks.orbiters > 3 ||
-  peaks.arcs > CONFIG.graphics.maxWeaponEffects
+  peaks.arcs > CONFIG.graphics.maxWeaponEffects ||
+  peaks.elites > CONFIG.difficulty.maxElites
 )
   throw new Error('Simulação violou duração ou orçamento.');
 console.log(

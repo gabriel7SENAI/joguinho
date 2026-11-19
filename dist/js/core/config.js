@@ -21,6 +21,15 @@ export const CONFIG = Object.freeze({
     finalInterval: 0.16,
     intervalRampSeconds: 270,
   }),
+  difficulty: Object.freeze({
+    eliteStart: 45,
+    eliteInterval: 45,
+    maxElites: 3,
+    invasionStart: 60,
+    invasionPeriod: 60,
+    invasionDuration: 12,
+    invasionIntervalScale: 0.72,
+  }),
   graphics: Object.freeze({
     maxPixels: 1000000,
     maxDpr: 1.25,
