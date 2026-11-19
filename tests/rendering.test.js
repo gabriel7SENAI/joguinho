@@ -213,6 +213,10 @@ test('novas armas têm desenho próprio e o escudo aparece sem alterar a simula�
   game.world.player.shield = 1;
   game.world.player.shieldReady = true;
   game.world.spawnClock = 1000;
+  const enemy = createEnemy('normal', 1200, 1100);
+  enemy.hp = 100;
+  enemy.speed = 0;
+  game.world.enemies.push(enemy);
   game.update(CONFIG.step);
   const effects = new Effects();
   for (const event of game.drainEvents()) effects.handle(event);

@@ -52,23 +52,22 @@ function updateOrbit(world, dt, emit) {
 function updateWhip(world, dt, emit) {
   const player = world.player;
   if (player.whip <= 0) return;
-  world.weaponTimers.whip -= dt;
+  world.weaponTimers.whip = Math.max(0, world.weaponTimers.whip - dt);
   if (world.weaponTimers.whip > 0) return;
   const stats = whipStats(player);
-  world.weaponTimers.whip = stats.interval;
   let nearest = null,
-    best = stats.radius * stats.radius;
+    best = Infinity;
   for (const enemy of world.enemies) {
     if (enemy.hp <= 0) continue;
     const squared = (enemy.x - player.x) ** 2 + (enemy.y - player.y) ** 2;
-    if (squared < best) {
+    if (squared <= (stats.radius + enemy.r) ** 2 && squared < best) {
       nearest = enemy;
       best = squared;
     }
   }
-  const angle = nearest
-    ? Math.atan2(nearest.y - player.y, nearest.x - player.x)
-    : Math.atan2(world.direction.y, world.direction.x);
+  if (!nearest) return;
+  world.weaponTimers.whip = stats.interval;
+  const angle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
   const aimX = Math.cos(angle),
     aimY = Math.sin(angle),
     threshold = Math.cos(stats.halfArc);
@@ -94,10 +93,10 @@ function updateWhip(world, dt, emit) {
 function updateTesla(world, dt, emit) {
   const player = world.player;
   if (player.tesla <= 0) return;
-  world.weaponTimers.tesla -= dt;
+  world.weaponTimers.tesla = Math.max(0, world.weaponTimers.tesla - dt);
   if (world.weaponTimers.tesla > 0) return;
   const stats = teslaStats(player);
-  world.weaponTimers.tesla = stats.interval;
+  let hits = 0;
   for (const enemy of world.enemies) {
     if (enemy.hp <= 0) continue;
     const dx = enemy.x - player.x,
@@ -105,11 +104,15 @@ function updateTesla(world, dt, emit) {
     const squared = dx * dx + dy * dy;
     if (squared > (stats.radius + enemy.r) ** 2) continue;
     hitEnemy(world, enemy, stats.damage);
+    hits++;
     const length = Math.sqrt(squared) || 1;
     enemy.x = clamp(enemy.x + (dx / length) * stats.knockback, 20, CONFIG.worldSize - 20);
     enemy.y = clamp(enemy.y + (dy / length) * stats.knockback, 20, CONFIG.worldSize - 20);
   }
-  emit({ type: 'tesla', x: player.x, y: player.y, radius: stats.radius });
+  if (hits > 0) {
+    world.weaponTimers.tesla = stats.interval;
+    emit({ type: 'tesla', x: player.x, y: player.y, radius: stats.radius });
+  }
 }
 
 // Armas de contato não criam projéteis: no máximo três lâminas persistentes.

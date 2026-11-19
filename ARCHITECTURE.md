@@ -93,6 +93,8 @@ Os poderes especiais usam `kind: 'power'`, `stat`, `maxRank` e `describe(player)
 
 As lâminas são até três objetos persistentes com posições anteriores e atuais. Cada inimigo tem um intervalo mínimo entre cortes. O chicote consulta um cone à frente, orientado para o alvo próximo; Tesla consulta um círculo e aplica empurrão. Essas armas não criam projéteis e emitem apenas um evento visual por ataque ou passo com acerto. O chicote tem no máximo 16 arcos visuais simultâneos. Alcance e Overdrive alteram atributos compartilhados; congelamento mantém o atributo de velocidade base e aplica um fator temporário. Vampirismo é resolvido com as mortes; o escudo é consumido nas colisões e recarregado pelo relógio da partida. Nenhum desses relógios avança durante pausa ou escolha de melhoria.
 
+Chicote e Tesla mantêm o relógio em zero quando estão prontos sem alvos. O intervalo de recarga só é iniciado ao executar um ataque com alvo válido. A seleção do alvo do chicote considera o raio do inimigo, como a sua verificação de acerto.
+
 `spawnBullet` é a fábrica comum do tiro primário e da Supernova, com o mesmo orçamento global de 128 tiros. A perfuração guarda até três referências a inimigos já atravessados, evitando dano repetido dentro do mesmo alvo, e processa no máximo quatro contatos por passo. O plasma identifica cada arrancada por um contador e só atinge cada inimigo uma vez por arrancada.
 
 Mortes com Reação em cadeia alimentam uma fila de até 200 explosões. `powers.js` processa no máximo oito por passo; novas mortes entram na resolução seguinte, sem recursão. A apresentação limita os anéis a 32 e usa o mesmo orçamento de partículas e áudio do restante do jogo. A qualidade gráfica nunca desliga o dano dos poderes.

@@ -206,10 +206,35 @@ test('armas e passivas respeitam níveis, pré-requisitos e limites de efeitos',
 test('Overdrive aumenta a frequência dos golpes sem criar projéteis', () => {
   function countAttacks(upgraded) {
     const game = setup('whip');
+    const target = addEnemy(game.world, 1200, 1100);
+    target.hp = Infinity;
     if (upgraded) for (let i = 0; i < 3; i++) upgrade('overdrive', game.world.player);
     for (let i = 0; i < 360; i++) game.update(CONFIG.step);
     assert.equal(game.world.bullets.length, 0);
     return game.drainEvents().filter((event) => event.type === 'whip').length;
   }
   assert(countAttacks(true) > countAttacks(false) * 1.5);
+});
+
+test('chicote e Tesla guardam a recarga e atacam assim que o alvo entra no alcance', () => {
+  for (const weapon of ['whip', 'tesla']) {
+    const game = setup(weapon);
+    for (let i = 0; i < 180; i++) game.update(CONFIG.step);
+    assert.equal(game.world.weaponTimers[weapon], 0);
+    assert(!game.drainEvents().some((event) => event.type === weapon));
+    const target = addEnemy(game.world, 1200, 1100);
+    game.update(CONFIG.step);
+    assert(target.hp < 100);
+    assert(game.world.weaponTimers[weapon] > 0);
+    const hp = target.hp;
+    game.update(CONFIG.step);
+    assert.equal(target.hp, hp);
+  }
+});
+
+test('chicote reconhece inimigo cuja borda já está no alcance', () => {
+  const game = setup('whip');
+  const target = addEnemy(game.world, 1255, 1100);
+  game.update(CONFIG.step);
+  assert(target.hp < 100);
 });

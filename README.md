@@ -11,6 +11,8 @@ Escolha uma das quatro armas antes de entrar na arena:
 
 As três alternativas começam **sem disparador**. Durante a partida, as cartas permitem adicionar armas ao arsenal e evoluir cada uma até o nível 3. Uma partida pode combinar as quatro.
 
+Chicote e Tesla só gastam a recarga quando há alvo ao alcance. Se a área estiver vazia, ficam prontos para atacar assim que um inimigo entrar.
+
 Há ainda cinco melhorias com três níveis cada: **Alcance colossal**, **Overdrive**, **Bobina criogênica**, **Vampirismo** e **Escudo regenerativo**. As três primeiras melhoram as armas de contato e o Pulso Tesla; vampirismo cura por eliminações, e o escudo bloqueia um golpe antes de recarregar. Melhorias exclusivas do disparador só aparecem quando ele está equipado.
 
 Além das melhorias básicas, existem quatro poderes com três níveis cada:
