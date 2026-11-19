@@ -13,6 +13,7 @@ export const CONFIG = Object.freeze({
   maxEnemies: 200,
   maxGems: 700,
   maxBullets: 128,
+  energy: Object.freeze({ dropDelay: 0.3 }),
   spawning: Object.freeze({
     initialCap: 40,
     capRampSeconds: 210,
@@ -25,6 +26,8 @@ export const CONFIG = Object.freeze({
     maxDpr: 1.25,
     maxParticles: 180,
     maxRings: 32,
+    gemRadius: 6,
+    largeGemRadius: 9,
     glowEnemyLimit: 100,
     cullMargin: 80,
   }),

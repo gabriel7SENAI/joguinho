@@ -1,4 +1,5 @@
 import { ENEMIES } from '../content/enemies.js';
+import { CONFIG } from '../core/config.js';
 
 // Halos e cristais são rasterizados uma vez em um Canvas pequeno.
 // Os corpos dos atores mantêm vetores nítidos sem shadowBlur no quadro principal.
@@ -45,9 +46,10 @@ export class SpriteAtlas {
   }
 
   gem(large, glow) {
-    return this.get(`gem:${large}:${glow}`, large ? 7 : 4, '#4eeaff', glow, (ctx) => {
+    const radius = large ? CONFIG.graphics.largeGemRadius : CONFIG.graphics.gemRadius;
+    return this.get(`gem:${large}:${glow}`, radius, '#4eeaff', glow, (ctx) => {
       ctx.fillStyle = '#4eeaff';
-      polygon(ctx, large ? 7 : 4, 4);
+      polygon(ctx, radius, 4);
       ctx.fill();
     });
   }

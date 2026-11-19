@@ -127,15 +127,6 @@ function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
     ctx.restore();
     return;
   }
-  for (const g of gems) {
-    if (!visible(g)) continue;
-    const x = renderX(g, alpha),
-      y = renderY(g, alpha);
-    if (drawSprite(ctx, atlas.gem(g.value > 1, glow), x, y, t * 0.0005)) continue;
-    ctx.fillStyle = '#4eeaff';
-    poly(ctx, x, y, g.value > 1 ? 7 : 4, 4, t * 0.0005);
-    ctx.fill();
-  }
   ctx.shadowBlur = 0;
   for (const e of enemies) {
     if (!visible(e)) continue;
@@ -154,6 +145,30 @@ function draw(ctx, world, effects, viewport, t, alpha, atlas, qualityLevel) {
     ctx.stroke();
     ctx.fillStyle = color;
     ctx.fillRect(x - 3, y - 3, 6, 6);
+  }
+  // O corpo do cristal é sempre vetorial e fica acima da horda, abaixo do jogador.
+  // O cache é um complemento visual, nunca a única forma de enxergar o drop.
+  for (const gem of gems) {
+    if (!visible(gem)) continue;
+    const x = renderX(gem, alpha),
+      y = renderY(gem, alpha);
+    const large = gem.value > 1;
+    drawSprite(ctx, atlas.gem(large, glow), x, y, t * 0.0005);
+    ctx.fillStyle = large ? '#96ffff' : '#4eeaff';
+    ctx.strokeStyle = '#e0ffff';
+    ctx.lineWidth = 1;
+    poly(
+      ctx,
+      x,
+      y,
+      large ? CONFIG.graphics.largeGemRadius : CONFIG.graphics.gemRadius,
+      4,
+      t * 0.0005,
+    );
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f0ffff';
+    ctx.fillRect(x - 1, y - 1, 2, 2);
   }
   ctx.lineWidth = 3;
   for (const [kind, color] of [

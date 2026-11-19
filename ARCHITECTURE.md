@@ -100,6 +100,8 @@ A grade divide a arena em células. Cada inimigo é inserido em todas as célula
 
 A interseção segmento/círculo considera o caminho inteiro percorrido pelo tiro e escolhe o primeiro alvo. Assim, projéteis rápidos não atravessam inimigos pequenos entre dois passos. Partículas, inimigos e cristais continuam com limites explícitos.
 
+Cristais recém-gerados recebem `pickupDelay` de 0,3 segundo, definido em `CONFIG.energy.dropDelay`. Durante esse intervalo não são atraídos nem coletados. Depois seguem a regra normal de magnetismo. O desenho combina halo em cache com um corpo vetorial de raio 6 (comum) ou 9 (valioso), contorno claro e centro branco, acima dos inimigos e abaixo do jogador. A redução de qualidade afeta o halo, sem suprimir o corpo do cristal.
+
 O limite da horda começa em 40 e cresce até 200 em 210 segundos. O intervalo entre aparições diminui de 0,85 para 0,16 segundo ao longo de 270 segundos. Uma partida maior gera mais inimigos no total, sem manter todos os inimigos já gerados em memória.
 
 Os limites estão em `CONFIG`: 200 inimigos, 128 tiros, 700 cristais e até 180 partículas. A grade reaproveita seus arrays de células, e os tiros reutilizam uma coleção de candidatos por passo. Sem tiros ativos, não reconstruímos o índice. As partículas sobreviventes são compactadas no mesmo array.

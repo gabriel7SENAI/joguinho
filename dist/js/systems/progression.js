@@ -7,6 +7,11 @@ export function collectEnergy(world, dt, emit) {
     const gem = world.gems[i];
     gem.previousX = gem.x;
     gem.previousY = gem.y;
+    // O drop fica visível antes de ser puxado, mesmo com ímã muito forte.
+    if (gem.pickupDelay > 0) {
+      gem.pickupDelay = Math.max(0, gem.pickupDelay - dt);
+      continue;
+    }
     let length = distance(gem, player);
     if (length < player.magnet && length > 0) {
       // Limita o deslocamento para o cristal não ultrapassar o jogador.

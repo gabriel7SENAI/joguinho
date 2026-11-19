@@ -101,7 +101,12 @@ export function resolveEnemies(world, emit) {
   for (const enemy of world.enemies) {
     if (enemy.hp <= 0) {
       world.kills++;
-      world.gems.push({ x: enemy.x, y: enemy.y, value: enemy.experience });
+      world.gems.push({
+        x: enemy.x,
+        y: enemy.y,
+        value: enemy.experience,
+        pickupDelay: CONFIG.energy.dropDelay,
+      });
       if (player.volatile > 0 && world.pendingExplosions.length < CONFIG.maxEnemies) {
         world.pendingExplosions.push({
           x: enemy.x,

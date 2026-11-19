@@ -11,6 +11,8 @@ Além das seis melhorias básicas, há quatro poderes com três níveis cada:
 
 Enquanto houver algum poder especial disponível, pelo menos uma das três cartas de evolução oferece um deles. Os poderes equipados aparecem no HUD, e as cartas mostram o próximo nível e seu efeito.
 
+Cristais de energia aparecem após eliminar inimigos. Ficam no chão por pelo menos 0,3 segundo antes de o ímã agir, têm contorno claro e continuam visíveis na qualidade gráfica baixa. Cristais maiores valem mais experiência.
+
 A horda cresce gradualmente até 200 inimigos simultâneos. Tiros, cristais, partículas e a resolução do Canvas têm limites; objetos fora da tela continuam na simulação, mas não são desenhados. Halos e cristais usam imagens em cache; o personagem e os inimigos mantêm corpos e contornos vetoriais. O movimento é interpolado entre os passos da simulação, e a qualidade gráfica reduz resolução e partículas quando a taxa de quadros fica baixa por um período contínuo, preservando a nitidez mínima e o brilho dos atores. O texto da interface mantém sua resolução normal.
 
 ## Jogar e desenvolver
