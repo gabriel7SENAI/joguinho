@@ -162,8 +162,10 @@ export const UPGRADES = [
     id: 'repair',
     name: 'Reparo de emergência',
     symbol: '♡',
-    desc: 'Recupere toda a integridade e ganhe +1 de vida máxima.',
+    desc: 'Recupere toda a integridade e ganhe +1 de vida máxima. Pode ser usado três vezes.',
+    available: (p) => p.repair < 3,
     apply: (p) => {
+      p.repair++;
       p.maxHp++;
       p.hp = p.maxHp;
     },

@@ -1,19 +1,22 @@
 ﻿# NEON RUSH
 
-Arena de sobrevivência para celular e PC, feita com JavaScript modular, HTML, CSS e Canvas. Para vencer, sobreviva cinco minutos, elimine pelo menos **200 inimigos** e derrote **três elites**. Os objetivos aparecem antes de começar e no HUD; somente fugir até o relógio acabar termina como missão incompleta.
+Arena de sobrevivência para celular e PC, feita com JavaScript modular, HTML, CSS e Canvas. Para vencer, sobreviva cinco minutos, elimine pelo menos **250 inimigos** e derrote **quatro elites**. Os objetivos aparecem antes de começar e no HUD; somente fugir até o relógio acabar termina como missão incompleta.
 
-Escolha uma das quatro armas antes de entrar na arena:
+Escolha uma das sete armas antes de entrar na arena:
 
 - **Disparador:** mira e tiros automáticos no inimigo mais próximo.
 - **Lâminas orbitais:** começa com duas espadas longas opostas. Toda a lâmina corta, causa dano e empurra; evolui até três espadas maiores e mais rápidas.
 - **Chicote de plasma:** golpes em arco atingem grupos à frente.
 - **Pulso Tesla:** ondas elétricas acertam e empurram inimigos ao redor.
+- **Minas de neon:** planta minas no rastro; elas armam e explodem por proximidade, atingindo grupos. Há no máximo seis minas ativas.
+- **Lança de ruptura:** carrega sobre um alvo e dispara uma linha de energia que perfura todos os inimigos na trajetória.
+- **Corrente de raios:** salta entre inimigos próximos com dano decrescente, atingindo até quatro alvos por descarga.
 
-As três alternativas começam **sem disparador**. Durante a partida, as cartas permitem adicionar armas ao arsenal e evoluir cada uma até o nível 3. Uma partida pode combinar as quatro.
+As seis alternativas começam **sem disparador**. Durante a partida, as cartas permitem adicionar armas ao arsenal e evoluir cada uma até o nível 3. Uma partida pode combinar as sete.
 
-Chicote e Tesla só gastam a recarga quando há alvo ao alcance. Se a área estiver vazia, ficam prontos para atacar assim que um inimigo entrar.
+Chicote e Tesla só gastam a recarga quando há alvo ao alcance. Se a área estiver vazia, ficam prontos para atacar assim que um inimigo entrar. A lança também só carrega quando encontra um alvo; minas só são plantadas enquanto o jogador realmente se move.
 
-Há ainda cinco melhorias com três níveis cada: **Alcance colossal**, **Overdrive**, **Bobina criogênica**, **Vampirismo** e **Escudo regenerativo**. As três primeiras melhoram as armas de contato e o Pulso Tesla; vampirismo cura por eliminações, e o escudo bloqueia um golpe antes de recarregar. Melhorias exclusivas do disparador só aparecem quando ele está equipado.
+Há ainda cinco melhorias com três níveis cada: **Alcance colossal**, **Overdrive**, **Bobina criogênica**, **Vampirismo** e **Escudo regenerativo**. As três primeiras melhoram as armas de contato e o Pulso Tesla; vampirismo cura por eliminações, e o escudo bloqueia um golpe antes de recarregar. Melhorias exclusivas do disparador só aparecem quando ele está equipado. **Reparo de emergência** pode ser escolhido no máximo três vezes por partida.
 
 Além das melhorias básicas, existem quatro poderes com três níveis cada:
 
@@ -34,11 +37,13 @@ Elites começam a chegar após 45 segundos, com intervalo mínimo de 45 segundos
 
 **Saia dos círculos vermelhos:** a marcação fica fixa e avisa por um segundo antes de causar dano. Ela não desaparece se o elite morrer depois de lançar o ataque. Escudo e invulnerabilidade da arrancada funcionam; espadas não bloqueiam ataques no chão.
 
-Depois dos primeiros 20 segundos, ficar na mesma região por dois segundos também pode atrair ataques da arena. Eles causam três pontos de dano e repetem enquanto o jogador ficar parado. Movimentar-se evita essa pressão, mas ainda é necessário derrotar os elites e cumprir a meta de eliminações.
+Depois dos primeiros 20 segundos, uma janela de 2,5 segundos sem deslocamento suficiente passa a atrair ataques da arena. Eles causam três pontos de dano e repetem enquanto o jogador ficar quase parado. MicroMovimento de ida e volta e dash periódico não cancelam essa pressão; é preciso manter reposicionamento real. Ainda é necessário derrotar os elites e cumprir a meta de eliminações.
 
-A partir de um minuto, os primeiros 12 segundos de cada minuto são uma **invasão**, com aparições mais frequentes e aviso na tela. O teto de 200 inimigos permanece. As espadas mantêm a área de corte completa, mas têm intervalo maior entre acertos e menor empurrão, especialmente contra elites.
+A partir de um minuto, os primeiros 12 segundos de cada minuto são uma **invasão**, com aparições mais frequentes e aviso na tela. O teto de 200 inimigos permanece. As espadas mantêm a área de corte completa, mas têm intervalo maior entre acertos e menor empurrão, especialmente contra elites. O dano de contato comum aumenta a cada dois minutos, e a distância de spawn tem teto para que telas maiores não deem tempo extra.
 
 A horda cresce gradualmente até 200 inimigos simultâneos. Tiros, cristais, partículas e a resolução do Canvas têm limites; objetos fora da tela continuam na simulação, mas não são desenhados. Halos e cristais usam imagens em cache; o personagem e os inimigos mantêm corpos e contornos vetoriais. O movimento é interpolado entre os passos da simulação, e a qualidade gráfica reduz resolução e partículas quando a taxa de quadros fica baixa por um período contínuo, preservando a nitidez mínima e o brilho dos atores. O texto da interface mantém sua resolução normal.
+
+As animações Ultra Arcade incluem impacto, entrada, morte, arrancada, projéteis, cristais, armas, perigos, HUD e menus. A decoração do mundo congela durante pausa e escolhas. Quem ativa movimento reduzido no sistema continua recebendo feedback de combate e avisos, sem tremor, imagens residuais ou rotação decorativa.
 
 ## Jogar e desenvolver
 
@@ -74,7 +79,7 @@ Para simular cinco minutos e medir o custo de CPU das regras, execute `node scri
 
 Acrescente `--powers` para simular com os quatro poderes no nível máximo. Explosões são limitadas a oito detonações por passo e 32 anéis visuais, compartilhando os limites existentes de tiros e partículas.
 
-Use `--starter=orbit`, `--starter=whip` ou `--starter=tesla` para testar outra arma inicial. `--arsenal` equipa as quatro armas, poderes e passivas no nível máximo; pode combinar com `--stress` para testar o limite de carga. Há no máximo três lâminas persistentes e 16 efeitos de chicote.
+Use `--starter=orbit`, `--starter=whip`, `--starter=tesla`, `--starter=mine`, `--starter=spear` ou `--starter=chain` para testar outra arma inicial. `--arsenal` equipa as sete armas, poderes e passivas no nível máximo; pode combinar com `--stress` para testar o limite de carga. Há no máximo três lâminas persistentes, seis minas ativas, 16 efeitos de arma compartilhados entre chicote, lança e corrente, 24 ecos de morte e 10 imagens residuais da arrancada.
 
 O benchmark verifica duração e limites de carga, não exige vitória: a carga artificial pode terminar como missão incompleta. O resultado informa `won`, o motivo e quantos elites foram derrotados. O máximo de marcações de perigo simultâneas é 12.
 

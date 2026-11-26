@@ -23,7 +23,7 @@ function addEnemy(world, x, y) {
 }
 const upgrade = (id, player) => UPGRADES.find((item) => item.id === id).apply(player);
 
-test('quatro armas iniciais válidas; alternativas iniciam sem tiros nem Supernova', () => {
+test('todas as armas iniciais são válidas; alternativas iniciam sem tiros nem Supernova', () => {
   for (const weapon of Object.values(WEAPONS)) {
     const game = setup(weapon.id),
       world = game.world;
@@ -43,6 +43,202 @@ test('quatro armas iniciais válidas; alternativas iniciam sem tiros nem Superno
   assert.equal(game.start('arma-inexistente'), false);
   assert.equal(game.start('__proto__'), false);
   assert.equal(game.world, world);
+});
+
+test('minas, lança e corrente são armas iniciais válidas e exclusivas', () => {
+  for (const id of ['mine', 'spear', 'chain']) {
+    const game = setup(id),
+      world = game.world;
+    assert.equal(world.phase, PHASE.PLAYING, id);
+    assert.equal(world.player[id], 1, id);
+    assert.equal(world.player.blaster, 0, id);
+    for (const other of ['mine', 'spear', 'chain'])
+      if (other !== id) assert.equal(world.player[other], 0, `${id}/${other}`);
+    assert.deepEqual(world.mines, []);
+    assert.equal(world.spearCharge, 0);
+    assert.equal(world.chainClock, 0);
+  }
+});
+
+test('novas armas têm evolução própria até o nível três', () => {
+  for (const id of ['mine', 'spear', 'chain']) {
+    const upgrade = UPGRADES.find((item) => item.id === `weapon-${id}`);
+    assert(upgrade, id);
+    const player = { ...CONFIG.player };
+    upgrade.apply(player);
+    upgrade.apply(player);
+    upgrade.apply(player);
+    assert.equal(player[id], 3);
+    assert.equal(upgrade.available(player), false);
+  }
+});
+
+test('minas armam antes de causar dano e explodem em grupo por proximidade', () => {
+  const game = setup('mine'),
+    world = game.world;
+  world.spawnClock = 1000;
+  world.mineClock = 0;
+  const enemies = [30, 42].map((offset) => {
+    const enemy = createEnemy('normal', world.player.x + offset, world.player.y);
+    enemy.hp = 100;
+    enemy.speed = 0;
+    return enemy;
+  });
+  world.enemies.push(...enemies);
+  game.update(CONFIG.step, { x: 1, y: 0 });
+  assert.equal(world.mines.length, 1);
+  assert.equal(enemies[0].hp, 100);
+  assert.equal(enemies[1].hp, 100);
+  for (let i = 0; i < 45; i++) game.update(CONFIG.step);
+  assert.equal(world.mines.length, 0);
+  assert(enemies[0].hp < 100);
+  assert(enemies[1].hp < 100);
+  assert(game.drainEvents().some((event) => event.type === 'mineExplosion'));
+});
+
+test('mina nível um elimina um inimigo comum com uma explosão', () => {
+  const game = setup('mine'),
+    world = game.world,
+    enemy = addEnemy(world, world.player.x + 30, world.player.y);
+  enemy.hp = 3;
+  game.update(CONFIG.step, { x: 1, y: 0 });
+  for (let i = 0; i < 45; i++) game.update(CONFIG.step);
+  assert.equal(world.mines.length, 0);
+  assert.equal(world.enemies.length, 0);
+  assert.equal(world.kills, 1);
+});
+
+test('minas só são plantadas durante movimento e respeitam o limite de seis', () => {
+  const game = setup('mine'),
+    world = game.world;
+  world.spawnClock = 1000;
+  world.mineClock = 0;
+  game.update(CONFIG.step);
+  assert.equal(world.mines.length, 0);
+  game.update(CONFIG.step, { x: 1, y: 0 });
+  assert.equal(world.mines.length, 1);
+  world.player.mine = 3;
+  world.mines = Array.from({ length: 6 }, () => ({
+    x: world.player.x - 30,
+    y: world.player.y,
+    age: 1,
+  }));
+  world.mineClock = 0;
+  game.update(CONFIG.step, { x: 1, y: 0 });
+  assert.equal(world.mines.length, 6);
+});
+
+test('evoluir minas aumenta o dano da explosão', () => {
+  const damageAtRank = (rank) => {
+    const game = setup('mine'),
+      world = game.world;
+    world.spawnClock = 1000;
+    world.mineClock = 0;
+    world.player.mine = rank;
+    const enemy = createEnemy('tank', world.player.x + 30, world.player.y);
+    enemy.hp = 100;
+    enemy.speed = 0;
+    world.enemies.push(enemy);
+    game.update(CONFIG.step, { x: 1, y: 0 });
+    for (let i = 0; i < 45; i++) game.update(CONFIG.step);
+    return 100 - enemy.hp;
+  };
+  assert(damageAtRank(3) > damageAtRank(1));
+});
+
+test('corrente salta entre inimigos próximos com dano decrescente', () => {
+  const game = setup('chain'),
+    world = game.world,
+    enemies = [100, 220, 340].map((offset) => addEnemy(world, 1100 + offset, 1100));
+  game.update(CONFIG.step);
+  assert(enemies.every((enemy) => enemy.hp < 100));
+  assert(100 - enemies[0].hp > 100 - enemies[1].hp);
+  assert(100 - enemies[1].hp > 100 - enemies[2].hp);
+  const event = game.drainEvents().find((item) => item.type === 'chain');
+  assert.equal(event.points.length, 4);
+  assert.equal(world.bullets.length, 0);
+  const hp = enemies.map((enemy) => enemy.hp);
+  game.update(CONFIG.step);
+  assert.deepEqual(enemies.map((enemy) => enemy.hp), hp);
+});
+
+test('corrente ignora alvos distantes e não repete o mesmo inimigo', () => {
+  const game = setup('chain'),
+    world = game.world;
+  for (let i = 0; i < 120; i++) game.update(CONFIG.step);
+  assert.equal(world.chainClock, 0);
+  assert(!game.drainEvents().some((event) => event.type === 'chain'));
+  const target = addEnemy(world, 1200, 1100);
+  game.update(CONFIG.step);
+  assert(target.hp < 100);
+  const event = game.drainEvents().find((item) => item.type === 'chain');
+  assert.equal(event.points.length, 2);
+});
+
+test('evoluir corrente aumenta o dano e permite quatro alvos', () => {
+  const measure = (rank) => {
+    const game = setup('chain'),
+      world = game.world,
+      enemies = [100, 220, 340, 460].map((offset) => addEnemy(world, 1100 + offset, 1100));
+    world.player.chain = rank;
+    game.update(CONFIG.step);
+    return {
+      damage: 100 - enemies[0].hp,
+      hits: enemies.filter((enemy) => enemy.hp < 100).length,
+    };
+  };
+  const basic = measure(1),
+    upgraded = measure(3);
+  assert.equal(basic.hits, 3);
+  assert.equal(upgraded.hits, 4);
+  assert(upgraded.damage > basic.damage);
+});
+
+test('lança carrega sem dano e perfura todos os inimigos na linha', () => {
+  const game = setup('spear'),
+    world = game.world;
+  const enemies = [80, 140, 200].map((offset) => addEnemy(world, 1100 + offset, 1100));
+  game.update(CONFIG.step);
+  assert(world.spearCharge > 0);
+  assert.deepEqual(enemies.map((enemy) => enemy.hp), [100, 100, 100]);
+  for (let i = 0; i < 90; i++) game.update(CONFIG.step);
+  assert.equal(world.spearCharge, 0);
+  assert(enemies.every((enemy) => enemy.hp < 100));
+  assert.equal(new Set(enemies.map((enemy) => enemy.hp)).size, 1);
+  assert.equal(world.bullets.length, 0);
+  assert(game.drainEvents().some((event) => event.type === 'spear'));
+  const hp = enemies[0].hp;
+  game.update(CONFIG.step);
+  assert.equal(enemies[0].hp, hp, 'recarga impede outro disparo imediato');
+});
+
+test('lança não carrega sem alvo e ignora inimigos fora do alcance', () => {
+  for (const offset of [700]) {
+    const game = setup('spear'),
+      world = game.world,
+      enemy = addEnemy(world, 1100 + offset, 1100);
+    for (let i = 0; i < 120; i++) game.update(CONFIG.step);
+    assert.equal(world.spearCharge, 0);
+    assert.equal(enemy.hp, 100);
+    assert(!game.drainEvents().some((event) => event.type === 'spear'));
+  }
+});
+
+test('evoluir lança acelera a carga e aumenta o dano da linha', () => {
+  const measure = (rank) => {
+    const game = setup('spear'),
+      world = game.world,
+      enemy = addEnemy(world, 1220, 1100);
+    world.player.spear = rank;
+    for (let i = 0; i < 30; i++) game.update(CONFIG.step);
+    const charge = world.spearCharge;
+    for (let i = 0; i < 90; i++) game.update(CONFIG.step);
+    return { charge, damage: 100 - enemy.hp };
+  };
+  const basic = measure(1),
+    upgraded = measure(3);
+  assert(upgraded.charge > basic.charge);
+  assert(upgraded.damage > basic.damage);
 });
 
 test('lâminas causam dano por contato, têm cooldown e ficam limitadas a três', () => {
@@ -201,6 +397,27 @@ test('armas e passivas respeitam níveis, pré-requisitos e limites de efeitos',
   assert.equal(game.world.player.shield, 0);
   assert.equal(game.world.orbiters.length, 0);
   assert.equal(game.world.phase, PHASE.PLAYING);
+});
+
+test('lança, corrente e chicote compartilham o orçamento de efeitos de arma', () => {
+  const effects = new Effects();
+  for (let i = 0; i < 40; i++) {
+    effects.handle({ type: 'spear', x: 0, y: 0, endX: 100, endY: 0 });
+    effects.handle({
+      type: 'chain',
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+      ],
+    });
+    effects.handle({ type: 'whip', x: 0, y: 0, radius: 100, angle: 0, halfArc: 1 });
+  }
+  assert.equal(
+    effects.spears.length + effects.chains.length + effects.arcs.length,
+    CONFIG.graphics.maxWeaponEffects,
+  );
+  effects.update(1, { dashTime: 0 });
+  assert.equal(effects.spears.length + effects.chains.length + effects.arcs.length, 0);
 });
 
 test('Overdrive aumenta a frequência dos golpes sem criar projéteis', () => {

@@ -5,6 +5,17 @@ import { CONFIG } from '../dist/js/core/config.js';
 import { createEnemy, createElite } from '../dist/js/content/enemies.js';
 import { spawnEnemies, isInvasion, getSpawnBudget } from '../dist/js/systems/spawning.js';
 
+test('vida base aumenta um ponto para todos os inimigos e para elites', () => {
+  for (const [type, health] of [
+    ['fast', 2],
+    ['normal', 3],
+    ['tank', 8],
+  ]) {
+    assert.equal(createEnemy(type, 1100, 1200).hp, health);
+  }
+  assert.equal(createElite(1100, 1200).hp, 24);
+});
+
 test('elite tem mais vida, tamanho, recompensa e dano que o tanque comum', () => {
   const normal = createEnemy('tank', 1200, 1100, 90),
     elite = createElite(1200, 1100, 90);
@@ -14,6 +25,27 @@ test('elite tem mais vida, tamanho, recompensa e dano que o tanque comum', () =>
   assert.equal(elite.hp, elite.maxHp);
   assert.equal(elite.contactDamage, 2);
   assert.equal(normal.contactDamage, 1);
+});
+
+test('dano de contato comum e elite aumenta em faixas de dois minutos', () => {
+  for (const [elapsed, damage] of [
+    [0, 1],
+    [119, 1],
+    [120, 2],
+    [239, 2],
+    [240, 3],
+  ]) {
+    assert.equal(createEnemy('normal', 100, 100, elapsed).contactDamage, damage);
+  }
+  for (const [elapsed, damage] of [
+    [0, 2],
+    [119, 2],
+    [120, 3],
+    [239, 3],
+    [240, 4],
+  ]) {
+    assert.equal(createElite(100, 100, elapsed).contactDamage, damage);
+  }
 });
 
 test('elites entram progressivamente e nunca ultrapassam três ou o teto da horda', () => {
@@ -75,6 +107,33 @@ test('elite causa dois pontos de dano, respeitando escudo e invulnerabilidade', 
   game.update(CONFIG.step);
   assert.equal(player.hp, 3);
   assert.equal(player.shieldReady, false);
+});
+
+test('inimigos nascem fora da viewport em telas largas sem exceder o teto de pressão', () => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 720 },
+    { width: 1920, height: 1080 },
+  ]) {
+    for (const angleRoll of [0, 0.125, 0.25, 0.5, 0.75]) {
+      const game = new GameSession();
+      game.start();
+      game.world.spawnClock = 0;
+      let roll = 0;
+      spawnEnemies(game.world, viewport, CONFIG.step, () => (roll++ === 0 ? angleRoll : 0.5));
+      const enemy = game.world.enemies[0],
+        player = game.world.player,
+        dx = enemy.x - player.x,
+        dy = enemy.y - player.y,
+        distance = Math.hypot(dx, dy);
+      assert(
+        Math.abs(dx) > viewport.width / 2 || Math.abs(dy) > viewport.height / 2,
+        `spawn dentro da tela em ${viewport.width}×${viewport.height} com ângulo ${angleRoll}`,
+      );
+      assert(distance > 500, 'o inimigo ainda nasce fora da área visível próxima');
+      assert(distance <= 620, 'PC não deve ganhar tempo extra só pela tela maior');
+    }
+  }
 });
 
 test('invasões duram 12 segundos e aumentam aparições sem aumentar o limite', () => {

@@ -4,12 +4,14 @@ import { WEAPONS } from '../content/weapons.js';
 import { formatTime, formatScore } from './format.js';
 
 export class GameView {
-  constructor(document) {
+  constructor(document, { reducedMotion = false } = {}) {
     this.document = document;
+    this.reducedMotion = reducedMotion;
     this.elements = new Map();
     this.disposers = [];
     this.weaponDisposers = [];
     this.modalKey = null;
+    this.phase = null;
     this.toastTimer = null;
     this.values = new Map();
     this.$ = (id) => {
@@ -23,6 +25,20 @@ export class GameView {
     this.$('goal').textContent = `SOBREVIVA ATÉ ${formatTime(CONFIG.duration)}`;
     this.$('mission-brief').textContent =
       `Vença sobrevivendo ${formatTime(CONFIG.duration)}, eliminando ${CONFIG.mission.kills} inimigos e ${CONFIG.mission.elites} elites. Saia dos círculos vermelhos!`;
+    this.$('toast').setAttribute('data-visible', 'false');
+  }
+
+  setReducedMotion(reduced) {
+    this.reducedMotion = reduced;
+  }
+
+  pulse(element, keyframes, options = {}) {
+    if (this.reducedMotion || typeof element.animate !== 'function') return;
+    element.animate(keyframes, {
+      duration: 220,
+      easing: 'cubic-bezier(.2,.8,.2,1)',
+      ...options,
+    });
   }
 
   bind(actions) {
@@ -76,7 +92,10 @@ export class GameView {
   render(session, best, newRecord, selectUpgrade) {
     const world = session.world,
       phase = world.phase;
-    const home = phase === PHASE.HOME;
+    const home = phase === PHASE.HOME,
+      previousPhase = this.phase;
+    this.phase = phase;
+    this.document.body.setAttribute('data-phase', phase);
     this.writeText('home-best', formatScore(best));
     this.writeText(
       'status',
@@ -94,6 +113,7 @@ export class GameView {
       this.$('hud').hidden = home;
       this.$('controls').hidden = home;
       this.$('modal').hidden = ![PHASE.PAUSED, PHASE.UPGRADE, PHASE.ENDED].includes(phase);
+      this.$('modal').setAttribute('data-kind', phase);
       this.document.body.classList.toggle('playing', !home);
       this.modalKey = key;
       if (phase === PHASE.PAUSED) {
@@ -111,10 +131,11 @@ export class GameView {
           'ESCOLHA SUA EVOLUÇÃO',
           'Uma melhoria. Uma nova chance de ir mais longe.',
         );
-        for (const id of world.choices) {
+        for (const [index, id] of world.choices.entries()) {
           const item = UPGRADES.find((upgrade) => upgrade.id === id);
           const button = this.document.createElement('button');
           button.className = 'upgrade';
+          button.style.animationDelay = `${index * 45}ms`;
           button.setAttribute('data-kind', item.kind ?? 'basic');
           if (item.kind === 'power') button.setAttribute('data-power', 'true');
           for (const [tag, className, text] of [
@@ -141,6 +162,11 @@ export class GameView {
       }
       if (phase === PHASE.ENDED) this.renderResults(world.result, newRecord);
     }
+    if (
+      home ||
+      (phase === PHASE.PLAYING && [PHASE.HOME, PHASE.ENDED].includes(previousPhase))
+    )
+      this.scoreEventKey = null;
     if (!home) this.renderHud(world, session.score);
   }
 
@@ -162,8 +188,22 @@ export class GameView {
       }
     }
     this.writeText('timer', formatTime(world.elapsed));
-    this.writeText('score', formatScore(score));
+    const scoreEventKey = `${world.kills}:${world.eliteKills}`;
+    const scoreText = formatScore(score);
+    this.writeText('score', scoreText);
+    if (this.scoreEventKey !== null && this.scoreEventKey !== scoreEventKey)
+      this.pulse(this.$('score'), [
+        { transform: 'scale(1.18)', color: '#ffffff' },
+        { transform: 'scale(1)', color: '#b6ff49' },
+      ]);
+    this.scoreEventKey = scoreEventKey;
+    const previousLevel = this.values.get('level');
     this.writeText('level', player.level);
+    if (previousLevel !== undefined && previousLevel !== String(player.level))
+      this.pulse(this.$('level'), [
+        { transform: 'scale(1.35)', color: '#4eeaff' },
+        { transform: 'scale(1)', color: '#ffffff' },
+      ]);
     this.writeText(
       'mission-progress',
       `${Math.min(world.kills, CONFIG.mission.kills)}/${CONFIG.mission.kills} eliminações · ${Math.min(world.eliteKills, CONFIG.mission.elites)}/${CONFIG.mission.elites} elites`,
@@ -179,7 +219,10 @@ export class GameView {
       this.$('hearts').replaceChildren();
       for (let i = 0; i < player.maxHp; i++) {
         const heart = this.document.createElement('i');
-        if (i >= player.hp) heart.className = 'empty';
+        if (i >= player.hp) {
+          heart.className = 'empty heart-lost';
+          heart.style.animationDelay = `${i * 35}ms`;
+        }
         this.$('hearts').append(heart);
       }
     }
@@ -188,6 +231,14 @@ export class GameView {
       this.dashText = dashText;
       this.$('dash').disabled = player.dash > 0;
       this.$('dash').querySelector('small').textContent = dashText;
+    }
+    const dashMax = CONFIG.dash.cooldown * 0.85 ** player.plasma;
+    const cooldown = player.dash > 0
+      ? `${Math.round(Math.min(1, player.dash / dashMax) * 100)}%`
+      : '0%';
+    if (this.dashCooldown !== cooldown) {
+      this.dashCooldown = cooldown;
+      this.$('dash').style.setProperty('--cooldown', cooldown);
     }
   }
 
@@ -234,12 +285,14 @@ export class GameView {
     clearTimeout(this.toastTimer);
     this.toastTimer = null;
     this.$('toast').style.opacity = 0;
+    this.$('toast').setAttribute('data-visible', 'false');
   }
 
   toast(message) {
     this.clearToast();
     this.$('toast').textContent = message;
     this.$('toast').style.opacity = 1;
+    this.$('toast').setAttribute('data-visible', 'true');
     this.toastTimer = setTimeout(() => {
       this.$('toast').style.opacity = 0;
     }, 2200);

@@ -40,7 +40,8 @@ export function fireWeapon(world, dt, emit) {
     const angle = aim + (i - (shots - 1) / 2) * CONFIG.weapon.spread;
     spawnBullet(world, angle);
   }
-  if (shots > 0) emit({ type: 'shot' });
+  if (shots > 0)
+    emit({ type: 'shot', x: player.x, y: player.y, angle: aim, count: shots });
 }
 
 export function updateBullets(world, grid, dt, emit) {
@@ -126,7 +127,7 @@ export function resolveEnemies(world, emit) {
           damage: player.damage * (0.75 + player.volatile * 0.25),
         });
       }
-      emit({ type: 'kill', x: enemy.x, y: enemy.y, enemyType: enemy.type });
+      emit({ type: 'kill', x: enemy.x, y: enemy.y, enemyType: enemy.type, elite: !!enemy.elite });
       continue;
     }
     const length = distance(player, enemy);

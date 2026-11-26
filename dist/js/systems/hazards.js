@@ -21,15 +21,27 @@ export function updateHazards(world, dt, emit) {
   const player = world.player;
   advanceHazards(world, dt, emit);
   if (player.hp <= 0) return;
-  // Acumula deslocamento em relação a um ponto; ruído mínimo no analógico não conta.
-  const dx = player.x - world.idleAnchor.x,
-    dy = player.y - world.idleAnchor.y;
-  if (dx * dx + dy * dy > CONFIG.hazards.idleMovement ** 2) {
-    world.idleAnchor.x = player.x;
-    world.idleAnchor.y = player.y;
-    world.idleTime = 0;
-    world.idleStrikeClock = 0;
-  } else world.idleTime += dt;
+  const moved = Math.hypot(
+    (player.previousX ?? player.x) - player.x,
+    (player.previousY ?? player.y) - player.y,
+  );
+  if (moved > 0.01 && !world.dashActive) {
+    world.idleDistance += moved;
+    world.idleMoveTime += dt;
+  }
+  world.idleWindowTime += dt;
+  if (world.idleWindowTime >= CONFIG.hazards.idleWindow) {
+    const active =
+      world.idleDistance >= CONFIG.hazards.idleDistance &&
+      world.idleMoveTime >= CONFIG.hazards.idleMoveTime;
+    world.idleWindowTime = 0;
+    world.idleDistance = 0;
+    world.idleMoveTime = 0;
+    if (active) {
+      world.idleTime = 0;
+      world.idleStrikeClock = 0;
+    } else world.idleTime += CONFIG.hazards.idleWindow;
+  }
 
   world.idleStrikeClock = Math.max(0, world.idleStrikeClock - dt);
   if (

@@ -1,4 +1,11 @@
-import { orbitStats, whipStats, teslaStats } from '../content/weapons.js';
+import {
+  orbitStats,
+  whipStats,
+  teslaStats,
+  mineStats,
+  spearStats,
+  chainStats,
+} from '../content/weapons.js';
 import { segmentCircleHit, clamp } from '../core/math.js';
 import { CONFIG } from '../core/config.js';
 
@@ -156,8 +163,143 @@ function updateTesla(world, dt, emit) {
   }
 }
 
-// Armas de contato não criam projéteis: no máximo três lâminas persistentes.
+function updateMines(world, dt, emit) {
+  const player = world.player;
+  if (player.mine <= 0) {
+    world.mines.length = 0;
+    return;
+  }
+  const stats = mineStats(player);
+  const moved = Math.hypot(player.x - player.previousX, player.y - player.previousY) > 0.01;
+  world.mineClock = Math.max(0, world.mineClock - dt);
+  if (moved && world.mineClock === 0 && world.mines.length < stats.max) {
+    const mine = { x: player.previousX, y: player.previousY, age: 0 };
+    world.mines.push(mine);
+    world.mineClock = stats.interval;
+    emit({ type: 'minePlanted', x: mine.x, y: mine.y });
+  }
+  let alive = 0;
+  for (const mine of world.mines) {
+    mine.age += dt;
+    const triggered =
+      mine.age >= stats.armTime &&
+      world.enemies.some(
+        (enemy) =>
+          enemy.hp > 0 &&
+          Math.hypot(enemy.x - mine.x, enemy.y - mine.y) <= stats.trigger + enemy.r,
+      );
+    if (!triggered) {
+      world.mines[alive++] = mine;
+      continue;
+    }
+    for (const enemy of world.enemies) {
+      if (
+        enemy.hp > 0 &&
+        Math.hypot(enemy.x - mine.x, enemy.y - mine.y) <= stats.radius + enemy.r
+      ) {
+        enemy.hp -= stats.damage;
+        enemy.hit = 0.12;
+      }
+    }
+    emit({ type: 'mineExplosion', x: mine.x, y: mine.y, radius: stats.radius });
+  }
+  world.mines.length = alive;
+}
+
+function updateSpear(world, dt, emit) {
+  const player = world.player;
+  if (player.spear <= 0) {
+    world.spearCharge = 0;
+    return;
+  }
+  world.spearClock = Math.max(0, world.spearClock - dt);
+  if (world.spearClock > 0) {
+    world.spearCharge = 0;
+    return;
+  }
+  const stats = spearStats(player);
+  let nearest = null,
+    best = Infinity;
+  for (const enemy of world.enemies) {
+    if (enemy.hp <= 0) continue;
+    const squared = (enemy.x - player.x) ** 2 + (enemy.y - player.y) ** 2;
+    if (squared <= (stats.acquire + enemy.r) ** 2 && squared < best) {
+      nearest = enemy;
+      best = squared;
+    }
+  }
+  if (!nearest) {
+    world.spearCharge = 0;
+    return;
+  }
+  world.spearCharge = Math.min(1, world.spearCharge + dt / stats.chargeTime);
+  if (world.spearCharge < 1) return;
+  world.spearCharge = 0;
+  world.spearClock = stats.cooldown;
+  const angle = Math.atan2(nearest.y - player.y, nearest.x - player.x);
+  const start = { x: player.x, y: player.y };
+  const end = {
+    x: player.x + Math.cos(angle) * stats.range,
+    y: player.y + Math.sin(angle) * stats.range,
+  };
+  for (const enemy of world.enemies) {
+    if (
+      enemy.hp > 0 &&
+      segmentCircleHit(start, end, enemy, enemy.r + stats.halfWidth) !== null
+    ) {
+      enemy.hp -= stats.damage;
+      enemy.hit = 0.12;
+    }
+  }
+  emit({
+    type: 'spear',
+    x: start.x,
+    y: start.y,
+    endX: end.x,
+    endY: end.y,
+    angle,
+    length: stats.range,
+  });
+}
+
+function updateChain(world, dt, emit) {
+  const player = world.player;
+  if (player.chain <= 0) return;
+  world.chainClock = Math.max(0, world.chainClock - dt);
+  if (world.chainClock > 0) return;
+  const stats = chainStats(player);
+  const hit = new Set();
+  const points = [{ x: player.x, y: player.y }];
+  let origin = points[0];
+  for (let i = 0; i < stats.targets; i++) {
+    const range = i === 0 ? stats.acquire : stats.jump;
+    let nearest = null,
+      best = Infinity;
+    for (const enemy of world.enemies) {
+      if (enemy.hp <= 0 || hit.has(enemy)) continue;
+      const squared = (enemy.x - origin.x) ** 2 + (enemy.y - origin.y) ** 2;
+      if (squared <= (range + enemy.r) ** 2 && squared < best) {
+        nearest = enemy;
+        best = squared;
+      }
+    }
+    if (!nearest) break;
+    hit.add(nearest);
+    nearest.hp -= stats.damage * stats.falloff ** i;
+    nearest.hit = 0.12;
+    origin = { x: nearest.x, y: nearest.y };
+    points.push(origin);
+  }
+  if (points.length > 1) {
+    world.chainClock = stats.interval;
+    emit({ type: 'chain', points });
+  }
+}
+
 export function updateWeapons(world, dt, emit) {
+  updateMines(world, dt, emit);
+  updateSpear(world, dt, emit);
+  updateChain(world, dt, emit);
   updateOrbit(world, dt, emit);
   updateWhip(world, dt, emit);
   updateTesla(world, dt, emit);

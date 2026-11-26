@@ -28,9 +28,15 @@ const effects = new Effects(() => 0.5),
     gems: 0,
     particles: 0,
     rings: 0,
+    afterimages: 0,
+    echoes: 0,
     pendingExplosions: 0,
     orbiters: 0,
+    mines: 0,
     arcs: 0,
+    spears: 0,
+    chains: 0,
+    weaponEffects: 0,
     elites: 0,
     hazards: 0,
   };
@@ -47,6 +53,9 @@ if (arsenal) {
     'orbit',
     'whip',
     'tesla',
+    'mine',
+    'spear',
+    'chain',
     'reach',
     'overdrive',
     'frost',
@@ -92,11 +101,19 @@ while (game.world.phase !== PHASE.ENDED && steps < CONFIG.duration * 60 + 10) {
   while (game.world.phase === PHASE.UPGRADE) game.selectUpgrade(game.world.choices[0]);
   times.push(performance.now() - start);
   steps++;
-  for (const key of ['enemies', 'bullets', 'gems', 'pendingExplosions', 'orbiters', 'hazards'])
+  for (const key of ['enemies', 'bullets', 'gems', 'pendingExplosions', 'orbiters', 'mines', 'hazards'])
     peaks[key] = Math.max(peaks[key], game.world[key].length);
   peaks.particles = Math.max(peaks.particles, effects.particles.length);
   peaks.rings = Math.max(peaks.rings, effects.rings.length);
+  peaks.afterimages = Math.max(peaks.afterimages, effects.afterimages.length);
+  peaks.echoes = Math.max(peaks.echoes, effects.echoes.length);
   peaks.arcs = Math.max(peaks.arcs, effects.arcs.length);
+  peaks.spears = Math.max(peaks.spears, effects.spears.length);
+  peaks.chains = Math.max(peaks.chains, effects.chains.length);
+  peaks.weaponEffects = Math.max(
+    peaks.weaponEffects,
+    effects.arcs.length + effects.spears.length + effects.chains.length,
+  );
   peaks.elites = Math.max(peaks.elites, game.world.enemies.filter((enemy) => enemy.elite).length);
 }
 times.sort((a, b) => a - b);
@@ -108,9 +125,12 @@ if (
   peaks.gems > CONFIG.maxGems ||
   peaks.particles > CONFIG.graphics.maxParticles ||
   peaks.rings > CONFIG.graphics.maxRings ||
+  peaks.afterimages > CONFIG.graphics.maxAfterimages ||
+  peaks.echoes > CONFIG.graphics.maxEchoes ||
   peaks.pendingExplosions > CONFIG.maxEnemies ||
   peaks.orbiters > 3 ||
-  peaks.arcs > CONFIG.graphics.maxWeaponEffects ||
+  peaks.mines > 6 ||
+  peaks.weaponEffects > CONFIG.graphics.maxWeaponEffects ||
   peaks.elites > CONFIG.difficulty.maxElites ||
   peaks.hazards > CONFIG.hazards.maxActive
 )

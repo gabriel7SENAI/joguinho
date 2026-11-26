@@ -1,4 +1,5 @@
 import { CONFIG, PHASE } from './config.js';
+import { createRandom } from './math.js';
 import { SpatialGrid } from './spatial-grid.js';
 import { chooseUpgrades, UPGRADES } from '../content/upgrades.js';
 import { movePlayer, moveEnemies } from '../systems/movement.js';
@@ -35,19 +36,26 @@ function createWorld(phase, weaponId = 'blaster') {
     pendingExplosions: [],
     orbitPhase: 0,
     orbiters: [],
+    mines: [],
+    mineClock: 0,
+    spearClock: 0,
+    spearCharge: 0,
+    chainClock: 0,
     weaponTimers: { whip: 0, tesla: 0 },
     nextEliteAt: CONFIG.difficulty.eliteStart,
     invasion: false,
     hazards: [],
-    idleAnchor: { x: center, y: center },
     idleTime: 0,
+    idleWindowTime: 0,
+    idleDistance: 0,
+    idleMoveTime: 0,
     idleStrikeClock: 0,
   };
 }
 
 // Núcleo independente de document, Canvas, áudio, relógio e armazenamento.
 export class GameSession {
-  constructor({ random = Math.random } = {}) {
+  constructor({ random = createRandom() } = {}) {
     this.random = random;
     this.world = createWorld(PHASE.HOME);
     this.events = [];

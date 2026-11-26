@@ -4,7 +4,7 @@ export const ENEMIES = {
     minElapsed: 40,
     threshold: 0.18,
     radius: 23,
-    health: 7,
+    health: 8,
     healthInterval: 40,
     speed: 55,
     experience: 3,
@@ -14,7 +14,7 @@ export const ENEMIES = {
     minElapsed: 15,
     threshold: 0.42,
     radius: 11,
-    health: 1,
+    health: 2,
     healthInterval: 65,
     speed: 140,
     experience: 1,
@@ -24,7 +24,7 @@ export const ENEMIES = {
     minElapsed: 0,
     threshold: 1,
     radius: 16,
-    health: 2,
+    health: 3,
     healthInterval: 55,
     speed: 78,
     experience: 1,
@@ -48,12 +48,13 @@ export function createEnemy(type, x, y, elapsed = 0) {
     type,
     x,
     y,
+    spawnedAt: elapsed,
     r: definition.radius,
     hp: definition.health + Math.floor(elapsed / definition.healthInterval),
     speed: definition.speed + elapsed * 0.24,
     experience: definition.experience,
     hit: 0,
-    contactDamage: 1,
+    contactDamage: 1 + Math.floor(elapsed / 120),
   };
 }
 
@@ -65,7 +66,7 @@ export function createElite(x, y, elapsed = 0) {
   enemy.maxHp = enemy.hp;
   enemy.speed *= 1.12;
   enemy.experience *= 4;
-  enemy.contactDamage = 2;
+  enemy.contactDamage = 2 + Math.floor(elapsed / 120);
   enemy.behavior = 'caster';
   enemy.spellClock = 1.5;
   enemy.strafeDirection = Math.floor(x + y) % 2 === 0 ? 1 : -1;

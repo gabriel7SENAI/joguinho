@@ -15,6 +15,12 @@ class Element extends EventTarget {
     this.attributes = {};
     this.captured = new Set();
     this.classList = { toggle() {} };
+    this.style = { setProperty(key, value) { this[key] = value; } };
+    this.animations = [];
+    this.animate = (keyframes, options) => {
+      this.animations.push({ keyframes, ...options });
+      return { cancel() {} };
+    };
     this.hidden = false;
     this.textContent = '';
   }
@@ -169,6 +175,61 @@ test('integração: menu, toque, dash, pausa, melhorias, resultado, reinício e 
   assert.equal(app.session.world.phase, PHASE.PLAYING, 'listeners removidos no descarte');
 });
 
+test('interface anima fase, cartas, pontuação, cooldown e toasts', () => {
+  const b = browser(),
+    app = new GameApp(b),
+    el = (id) => b.elements.get(id);
+  assert.equal(b.document.body.attributes['data-phase'], PHASE.HOME);
+  app.command('start');
+  assert.equal(b.document.body.attributes['data-phase'], PHASE.PLAYING);
+  app.session.world.player.dash = 1.5;
+  app.session.world.kills = 2;
+  app.sync(0, true);
+  assert.equal(el('dash').style['--cooldown'], '50%');
+  app.session.world.player.plasma = 2;
+  app.session.world.player.dash = CONFIG.dash.cooldown * 0.85 ** 2 * 0.5;
+  app.sync(0, true);
+  assert.equal(el('dash').style['--cooldown'], '50%');
+  assert(el('score').animations.some(({ keyframes }) => keyframes[0].transform === 'scale(1.18)'));
+  const scoreAnimationCount = el('score').animations.length,
+    previousScoreText = el('score').textContent;
+  app.session.world.elapsed += 1;
+  app.sync(0, true);
+  assert.notEqual(el('score').textContent, previousScoreText);
+  assert.equal(el('score').animations.length, scoreAnimationCount, 'tempo não pulsa o placar');
+  app.session.world.eliteKills = 1;
+  app.sync(0, true);
+  assert.equal(el('score').animations.length, scoreAnimationCount + 1);
+  app.session.world.player.xp = app.session.world.player.needed;
+  app.session.offerUpgrade();
+  app.sync(0, true);
+  assert.equal(el('choices').children[0].style.animationDelay, '0ms');
+  assert.equal(el('choices').children[1].style.animationDelay, '45ms');
+  assert.equal(el('choices').children[2].style.animationDelay, '90ms');
+  app.view.toast('Teste');
+  assert.equal(el('toast').attributes['data-visible'], 'true');
+  app.view.clearToast();
+  assert.equal(el('toast').attributes['data-visible'], 'false');
+  app.dispose();
+});
+
+test('reinício direto não pulsa o placar antes de uma nova eliminação', () => {
+  const b = browser(),
+    app = new GameApp(b),
+    el = (id) => b.elements.get(id);
+  app.command('start');
+  app.session.world.kills = 3;
+  app.sync(0, true);
+  app.session.finish(false);
+  app.sync(0, true);
+  const scoreAnimations = el('score').animations.length;
+  el('restart').fire('click');
+  assert.equal(app.session.world.phase, PHASE.PLAYING);
+  assert.equal(app.session.world.kills, 0);
+  assert.equal(el('score').animations.length, scoreAnimations);
+  app.dispose();
+});
+
 test('redimensionar entre retrato e paisagem não reinicia a partida', () => {
   const b = browser(),
     app = new GameApp(b);
@@ -235,7 +296,13 @@ test('escolher carta especial exibe nível, descrição e poder equipado no HUD'
 test('escolha inicial e reinício usam a arma selecionada, sem disparador escondido', () => {
   const b = browser(),
     app = new GameApp(b);
-  assert.equal(b.elements.get('weapon-options').children.length, 4);
+  assert.equal(b.elements.get('weapon-options').children.length, 7);
+  for (const id of ['mine', 'spear', 'chain'])
+    assert(
+      b.elements
+        .get('weapon-options')
+        .children.some((button) => button.attributes['data-weapon'] === id),
+    );
   const option = b.elements
     .get('weapon-options')
     .children.find((button) => button.attributes['data-weapon'] === 'whip');

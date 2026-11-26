@@ -78,6 +78,7 @@ test('dash dá impulso, invulnerabilidade e só se repete após cooldown', () =>
 test('tiro automático elimina sem duplicar energia ou pontos', () => {
   const game = setup();
   const enemy = createEnemy('fast', game.world.player.x + 70, game.world.player.y);
+  enemy.hp = 1;
   enemy.speed = 0;
   game.world.enemies.push(enemy);
   for (let i = 0; i < 10; i++) game.update(1 / 60);
@@ -132,6 +133,16 @@ test('catálogo exclui multishot no limite e usa IDs únicos', () => {
   }
   UPGRADES.find((u) => u.id === 'repair').apply(player);
   assert.equal(player.hp, CONFIG.player.maxHp + 1);
+});
+
+test('Reparo de emergência pode ser escolhido no máximo três vezes', () => {
+  const player = { ...CONFIG.player, repair: 2 },
+    repair = UPGRADES.find((upgrade) => upgrade.id === 'repair');
+  repair.apply(player);
+  assert.equal(player.repair, 3);
+  for (const rng of [() => 0, () => 0.5, () => 0.9999]) {
+    assert(!chooseUpgrades(player, rng).includes('repair'));
+  }
 });
 
 test('vitória limita tempo e preserva o placar final', () => {

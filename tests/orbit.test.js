@@ -19,6 +19,7 @@ test('duas espadas iniciais cortam pela haste e protegem regiões próximas dos 
   world.player.invincible = 0;
   world.enemies = [28, -28].map((offset) => {
     const enemy = createEnemy('normal', world.player.x + offset, world.player.y);
+    enemy.hp = 1;
     enemy.speed = 0;
     return enemy;
   });

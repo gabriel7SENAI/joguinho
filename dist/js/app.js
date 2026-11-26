@@ -15,15 +15,25 @@ export class GameApp {
     this.window = window;
     this.document = document;
     this.session = new GameSession();
-    this.view = new GameView(document);
+    this.motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    this.reducedMotion = this.motionQuery?.matches ?? false;
+    this.view = new GameView(document, { reducedMotion: this.reducedMotion });
     this.selectedWeapon = 'blaster';
     this.selectWeapon = (id) => {
       this.selectedWeapon = id;
       this.view.renderWeaponSelection(id, this.selectWeapon);
     };
     this.view.renderWeaponSelection(this.selectedWeapon, this.selectWeapon);
-    this.renderer = new CanvasRenderer(this.view.$('game'));
+    this.renderer = new CanvasRenderer(this.view.$('game'), { reducedMotion: this.reducedMotion });
     this.effects = new Effects();
+    this.effects.setReducedMotion(this.reducedMotion);
+    this.onMotionPreference = (event) => {
+      this.reducedMotion = event.matches;
+      this.renderer.reducedMotion = event.matches;
+      this.effects.setReducedMotion(event.matches);
+      this.view.setReducedMotion(event.matches);
+    };
+    this.motionQuery?.addEventListener?.('change', this.onMotionPreference);
     this.audio = new AudioService(() => new (window.AudioContext || window.webkitAudioContext)());
     let storage;
     try {
@@ -145,5 +155,6 @@ export class GameApp {
     this.view.dispose();
     this.audio.dispose();
     this.window.removeEventListener('resize', this.resize);
+    this.motionQuery?.removeEventListener?.('change', this.onMotionPreference);
   }
 }

@@ -1,6 +1,14 @@
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const randomBetween = (rng, min, max) => min + rng() * (max - min);
+
+export function createRandom(seed = (Math.random() * 4294967296) >>> 0) {
+  let state = seed >>> 0;
+  return () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
 export function normalize(x, y) {
   const length = Math.hypot(x, y);
   return length > 1 ? { x: x / length, y: y / length } : { x, y };
