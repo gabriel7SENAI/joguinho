@@ -41,6 +41,25 @@ test('horda cresce sem ultrapassar seu orçamento mesmo no final', () => {
   }
 });
 
+test('horda ocupa 60 vagas no início e 300 no fim sem exceder o teto', () => {
+  const game = new GameSession();
+  game.start();
+  const world = game.world,
+    spawn = () => {
+      world.spawnClock = 0;
+      spawnEnemies(world, { width: 390, height: 844 }, CONFIG.step, () => 0.5);
+    };
+  world.enemies = Array.from({ length: 59 }, () => createEnemy('normal', 100, 100));
+  spawn();
+  assert.equal(world.enemies.length, 60);
+  world.elapsed = 210;
+  world.enemies = Array.from({ length: 299 }, () => createEnemy('normal', 100, 100));
+  spawn();
+  assert.equal(world.enemies.length, 300);
+  spawn();
+  assert.equal(world.enemies.length, 300);
+});
+
 test('rajadas e mortes simultâneas respeitam limites de tiros e partículas', () => {
   const game = new GameSession();
   game.start();

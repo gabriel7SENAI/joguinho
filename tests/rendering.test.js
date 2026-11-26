@@ -122,7 +122,7 @@ test('qualidade reduz resolução em quedas persistentes e recupera devagar', ()
   assert.equal(quality.level, before, 'pausas longas não contam como queda de FPS');
 });
 
-test('qualidade baixa corta apenas efeitos; regras e limites da horda são preservados', () => {
+test('qualidade baixa corta apenas efeitos e não modifica a simulação', () => {
   const fixture = canvasFixture(),
     renderer = new CanvasRenderer(fixture.canvas);
   renderer.resize(390, 844, 3);
@@ -134,7 +134,6 @@ test('qualidade baixa corta apenas efeitos; regras e limites da horda são prese
   for (let i = 0; i < 120; i++) renderer.render(game.world, effects, i * 33);
   assert(fixture.canvas.width * fixture.canvas.height < initialPixels);
   assert.deepEqual(game.world, snapshot);
-  assert.equal(CONFIG.maxEnemies, 200);
   effects.burst(0, 0, '#fff', CONFIG.graphics.maxParticles);
   effects.setQuality(2);
   assert(effects.particles.length <= CONFIG.graphics.maxParticles * 0.3);

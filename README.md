@@ -39,9 +39,9 @@ Elites começam a chegar após 45 segundos, com intervalo mínimo de 45 segundos
 
 Depois dos primeiros 20 segundos, uma janela de 2,5 segundos sem deslocamento suficiente passa a atrair ataques da arena. Eles causam três pontos de dano e repetem enquanto o jogador ficar quase parado. MicroMovimento de ida e volta e dash periódico não cancelam essa pressão; é preciso manter reposicionamento real. Ainda é necessário derrotar os elites e cumprir a meta de eliminações.
 
-A partir de um minuto, os primeiros 12 segundos de cada minuto são uma **invasão**, com aparições mais frequentes e aviso na tela. O teto de 200 inimigos permanece. As espadas mantêm a área de corte completa, mas têm intervalo maior entre acertos e menor empurrão, especialmente contra elites. O dano de contato comum aumenta a cada dois minutos, e a distância de spawn tem teto para que telas maiores não deem tempo extra.
+A partir de um minuto, os primeiros 12 segundos de cada minuto são uma **invasão**, com aparições mais frequentes e aviso na tela. O teto de 300 inimigos permanece. As espadas mantêm a área de corte completa, mas têm intervalo maior entre acertos e menor empurrão, especialmente contra elites. O dano de contato comum aumenta a cada dois minutos, e a distância de spawn tem teto para que telas maiores não deem tempo extra.
 
-A horda cresce gradualmente até 200 inimigos simultâneos. Tiros, cristais, partículas e a resolução do Canvas têm limites; objetos fora da tela continuam na simulação, mas não são desenhados. Halos e cristais usam imagens em cache; o personagem e os inimigos mantêm corpos e contornos vetoriais. O movimento é interpolado entre os passos da simulação, e a qualidade gráfica reduz resolução e partículas quando a taxa de quadros fica baixa por um período contínuo, preservando a nitidez mínima e o brilho dos atores. O texto da interface mantém sua resolução normal.
+A horda começa com 60 e cresce gradualmente até 300 inimigos simultâneos. Tiros, cristais, partículas e a resolução do Canvas têm limites; objetos fora da tela continuam na simulação, mas não são desenhados. Halos e cristais usam imagens em cache; o personagem e os inimigos mantêm corpos e contornos vetoriais. O movimento é interpolado entre os passos da simulação, e a qualidade gráfica reduz resolução e partículas quando a taxa de quadros fica baixa por um período contínuo, preservando a nitidez mínima e o brilho dos atores. O texto da interface mantém sua resolução normal.
 
 As animações Ultra Arcade incluem impacto, entrada, morte, arrancada, projéteis, cristais, armas, perigos, HUD e menus. A decoração do mundo congela durante pausa e escolhas. Quem ativa movimento reduzido no sistema continua recebendo feedback de combate e avisos, sem tremor, imagens residuais ou rotação decorativa.
 
@@ -75,7 +75,7 @@ npm.cmd run check
 npm.cmd test
 ```
 
-Para simular cinco minutos e medir o custo de CPU das regras, execute `node scripts/benchmark.mjs`. Use `node scripts/benchmark.mjs --stress` para carga artificial com 200 inimigos, 700 cristais e efeitos no limite. Essas medições não representam FPS nem desempenho gráfico no celular.
+Para simular cinco minutos e medir o custo de CPU das regras, execute `node scripts/benchmark.mjs`. Use `node scripts/benchmark.mjs --stress` para carga artificial com 300 inimigos, 700 cristais e efeitos no limite. Essas medições não representam FPS nem desempenho gráfico no celular.
 
 Acrescente `--powers` para simular com os quatro poderes no nível máximo. Explosões são limitadas a oito detonações por passo e 32 anéis visuais, compartilhando os limites existentes de tiros e partículas.
 
